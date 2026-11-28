@@ -167,7 +167,7 @@ ${finalSignedUrl}`;
     }
 
     // Send email via Resend API
-    const fromAddress = Deno.env.get("RESEND_FROM_EMAIL") || "The Tanur Heritage <proposals@tanurheritage.in>";
+    const fromAddress = Deno.env.get("RESEND_FROM_EMAIL") || "The Tanur Heritage <onboarding@resend.dev>";
     
     // Prepare Resend payload
     const resendPayload: any = {

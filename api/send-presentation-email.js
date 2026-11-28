@@ -126,7 +126,7 @@ ${finalSignedUrl}`;
 ${finalSignedUrl}`;
     }
 
-    const fromAddress = process.env.RESEND_FROM_EMAIL || "The Tanur Heritage <proposals@tanurheritage.in>";
+    const fromAddress = process.env.RESEND_FROM_EMAIL || "The Tanur Heritage <onboarding@resend.dev>";
 
     const resendPayload = {
       from: fromAddress,
