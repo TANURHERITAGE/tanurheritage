@@ -125,19 +125,20 @@ serve(async (req: Request) => {
     // Email Subject
     const emailSubject = `New Presentation Proposal – ${application_id}`;
 
-    // Email Body format matching exact specification
+    // Email Body format
     let emailBody = 
 `NEW PRESENTATION PROPOSAL
 Application ID: ${application_id}
 Applicant Name: ${full_name}
 Phone: ${phone || "N/A"}
 Email: ${email}
-Institution: ${institution || "N/A"}
-Department: ${department || "N/A"}
-Course: ${course || "N/A"}
-Presentation Title: ${presentation_title || "N/A"}
-Abstract: ${abstract || "N/A"}
-Status: PENDING REVIEW`;
+Institution: ${institution || "N/A"}`;
+
+    if (department && department.trim()) emailBody += `\nDepartment: ${department}`;
+    if (course && course.trim()) emailBody += `\nCourse: ${course}`;
+    emailBody += `\nPresentation Title: ${presentation_title || "N/A"}`;
+    if (abstract && abstract.trim()) emailBody += `\nAbstract: ${abstract}`;
+    emailBody += `\nStatus: PENDING REVIEW`;
 
     const attachments: Array<{ filename: string; content: string; content_type?: string }> = [];
 

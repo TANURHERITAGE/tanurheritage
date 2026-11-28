@@ -707,21 +707,9 @@
                 <label for="pres-institution" class="form-label" id="lbl-pres-institution">Institution Name *</label>
                 <input type="text" class="form-control" id="pres-institution" placeholder="Enter your institution / organization name" required>
               </div>
-              <div class="col-md-6">
-                <label for="pres-department" class="form-label" id="lbl-pres-department">Department *</label>
-                <input type="text" class="form-control" id="pres-department" placeholder="e.g. Department of History / Arabic" required>
-              </div>
-              <div class="col-md-6">
-                <label for="pres-course" class="form-label" id="lbl-pres-course">Course / Designation *</label>
-                <input type="text" class="form-control" id="pres-course" placeholder="e.g. Research Scholar / MA / PhD / Faculty" required>
-              </div>
               <div class="col-12">
-                <label for="pres-topic" class="form-label" id="lbl-pres-topic">Presentation Title *</label>
-                <input type="text" class="form-control" id="pres-topic" placeholder="Enter your research / presentation title" required>
-              </div>
-              <div class="col-12">
-                <label for="pres-abstract" class="form-label" id="lbl-pres-abstract">Abstract / Summary *</label>
-                <textarea class="form-control" id="pres-abstract" rows="4" placeholder="Enter a concise abstract / overview of your presentation proposal" required></textarea>
+                <label for="pres-topic" class="form-label" id="lbl-pres-topic">Topic *</label>
+                <input type="text" class="form-control" id="pres-topic" placeholder="Enter your research / presentation topic" required>
               </div>
 
               <!-- Proposal File Upload (PDF, DOC, DOCX) -->
@@ -849,10 +837,7 @@
         presentationWhatsappLabel: 'WhatsApp Number',
         presentationEmailLabel: 'Email ID',
         presentationInstitutionLabel: 'Institution Name',
-        presentationDepartmentLabel: 'Department',
-        presentationCourseLabel: 'Course / Designation',
-        presentationTopicLabel: 'Presentation Title',
-        presentationAbstractLabel: 'Abstract',
+        presentationTopicLabel: 'Topic',
         presentationProposalLabel: 'Attach your proposal',
         presentationFileNote: 'Files up to 500 MB can be included (PDF, DOC, DOCX, PPT, ZIP, etc.)',
         presentationSubmitText: 'Submit & Send to WhatsApp',
@@ -1127,13 +1112,7 @@
       document.getElementById('lbl-pres-whatsapp').textContent = (settings.presentationWhatsappLabel || 'WhatsApp Number') + ' *';
       document.getElementById('lbl-pres-email').textContent = (settings.presentationEmailLabel || 'Email ID') + ' *';
       document.getElementById('lbl-pres-institution').textContent = (settings.presentationInstitutionLabel || 'Institution Name') + ' *';
-      var presDeptEl = document.getElementById('lbl-pres-department');
-      if (presDeptEl) presDeptEl.textContent = (settings.presentationDepartmentLabel || 'Department') + ' *';
-      var presCourseEl = document.getElementById('lbl-pres-course');
-      if (presCourseEl) presCourseEl.textContent = (settings.presentationCourseLabel || 'Course / Designation') + ' *';
-      document.getElementById('lbl-pres-topic').textContent = (settings.presentationTopicLabel || 'Presentation Title') + ' *';
-      var presAbstractEl = document.getElementById('lbl-pres-abstract');
-      if (presAbstractEl) presAbstractEl.textContent = (settings.presentationAbstractLabel || 'Abstract / Summary') + ' *';
+      document.getElementById('lbl-pres-topic').textContent = (settings.presentationTopicLabel || 'Topic') + ' *';
       var propLblEl = document.getElementById('lbl-pres-proposal');
       if (propLblEl) propLblEl.textContent = settings.presentationProposalLabel || 'Attach your proposal';
       document.getElementById('lbl-pres-file-note').innerHTML =
@@ -1428,29 +1407,20 @@
       var waEl = document.getElementById('pres-whatsapp');
       var emailEl = document.getElementById('pres-email');
       var instEl = document.getElementById('pres-institution');
-      var deptEl = document.getElementById('pres-department');
-      var courseEl = document.getElementById('pres-course');
       var topicEl = document.getElementById('pres-topic');
-      var abstractEl = document.getElementById('pres-abstract');
 
       var name = nameEl ? nameEl.value.trim() : '';
       var wa = waEl ? waEl.value.trim() : '';
       var email = emailEl ? emailEl.value.trim() : '';
       var institution = instEl ? instEl.value.trim() : '';
-      var department = deptEl ? deptEl.value.trim() : '';
-      var course = courseEl ? courseEl.value.trim() : '';
       var topic = topicEl ? topicEl.value.trim() : '';
-      var abstractText = abstractEl ? abstractEl.value.trim() : '';
 
       // Validation
       if (!name) { alert('Please enter your full name.'); if (nameEl) nameEl.focus(); return; }
       if (!wa) { alert('Please enter your WhatsApp / phone number.'); if (waEl) waEl.focus(); return; }
       if (!email || !/\S+@\S+\.\S+/.test(email)) { alert('Please enter a valid email address.'); if (emailEl) emailEl.focus(); return; }
       if (!institution) { alert('Please enter your institution name.'); if (instEl) instEl.focus(); return; }
-      if (!department) { alert('Please enter your department.'); if (deptEl) deptEl.focus(); return; }
-      if (!course) { alert('Please enter your course / designation.'); if (courseEl) courseEl.focus(); return; }
-      if (!topic) { alert('Please enter your presentation title.'); if (topicEl) topicEl.focus(); return; }
-      if (!abstractText) { alert('Please enter your abstract / summary.'); if (abstractEl) abstractEl.focus(); return; }
+      if (!topic) { alert('Please enter your presentation topic / title.'); if (topicEl) topicEl.focus(); return; }
 
       var files = (activeRegState.proposalFiles && activeRegState.proposalFiles.length)
         ? activeRegState.proposalFiles
@@ -1524,10 +1494,7 @@
             whatsapp: wa,
             email: email,
             institution: institution,
-            department: department,
-            course: course,
             topic: topic,
-            abstract: abstractText,
             files: [{ name: fileName, size: formatFileSize(fileSize), signedUrl: signedUrl }],
             date: new Date().toISOString()
           });
@@ -1544,10 +1511,7 @@
             whatsapp: wa,
             email: email,
             institution: institution,
-            department: department,
-            course: course,
             topic: topic,
-            abstract: abstractText,
             proposal_files: uploadResult ? [uploadResult] : [{ name: fileName, size: fileSize }],
             proposal_path: filePath,
             signed_url: signedUrl,
@@ -1576,10 +1540,7 @@
             '*WhatsApp Number:* ' + wa + '\n' +
             '*Email ID:* ' + email + '\n' +
             '*Institution Name:* ' + institution + '\n' +
-            '*Department:* ' + department + '\n' +
-            '*Course:* ' + course + '\n' +
             '*Presentation Title:* ' + topic + '\n' +
-            '*Abstract:* ' + abstractText + '\n' +
             '*Status:* PENDING REVIEW\n\n' +
             '*Attached Proposal Document:*\n' +
             '• File: ' + fileName + ' (' + formatFileSize(fileSize) + ')\n';
@@ -1606,7 +1567,7 @@
                 '<span class="fw-bold text-dark"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> ' + escapeHtml(fileName) + ' <span class="text-muted small">(' + formatFileSize(fileSize) + ')</span></span>' +
                 '<span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-shield-check me-1"></i> Private Storage</span>' +
               '</div>' +
-              '<div class="small text-muted mb-2"><strong>Presentation:</strong> ' + escapeHtml(topic) + ' &bull; <strong>Department:</strong> ' + escapeHtml(department) + '</div>' +
+              '<div class="small text-muted mb-2"><strong>Topic:</strong> ' + escapeHtml(topic) + ' &bull; <strong>Institution:</strong> ' + escapeHtml(institution) + '</div>' +
               (signedUrl ? '<div class="mt-2"><a href="' + escapeHtml(signedUrl) + '" target="_blank" class="btn btn-outline-primary btn-sm py-1 px-3"><i class="bi bi-download me-1"></i> Test / View Secure Proposal Link</a></div>' : '') +
             '</div>';
 
@@ -1640,10 +1601,7 @@
             phone: wa,
             email: email,
             institution: institution,
-            department: department,
-            course: course,
             presentation_title: topic,
-            abstract: abstractText,
             proposal_path: filePath,
             proposal_filename: fileName,
             proposal_filesize: fileSize,

@@ -894,23 +894,9 @@
                   <input type="text" id="tpl-pres-institution" class="form-control form-control-sm">
                 </div>
               </div>
-              <div class="row g-2 mb-2">
-                <div class="col-6">
-                  <label class="form-label small fw-semibold">Department Label</label>
-                  <input type="text" id="tpl-pres-dept" class="form-control form-control-sm" placeholder="Department">
-                </div>
-                <div class="col-6">
-                  <label class="form-label small fw-semibold">Course / Designation Label</label>
-                  <input type="text" id="tpl-pres-course" class="form-control form-control-sm" placeholder="Course / Designation">
-                </div>
-              </div>
               <div class="mb-2">
                 <label class="form-label small fw-semibold">Topic / Presentation Title Label</label>
                 <input type="text" id="tpl-pres-topic" class="form-control form-control-sm">
-              </div>
-              <div class="mb-2">
-                <label class="form-label small fw-semibold">Abstract Label</label>
-                <input type="text" id="tpl-pres-abstract" class="form-control form-control-sm" placeholder="Abstract / Summary">
               </div>
               <div class="mb-2">
                 <label class="form-label small fw-semibold">Proposal Upload Label</label>
@@ -973,7 +959,7 @@
                 <th>Programme</th>
                 <th>Applicant Name</th>
                 <th>Contact</th>
-                <th>Institution &amp; Dept</th>
+                <th>Institution</th>
                 <th>Presentation &amp; Proposal</th>
               </tr>
             </thead>
@@ -3606,10 +3592,7 @@
     setVal('tpl-pres-wa', rs.presentationWhatsappLabel || 'WhatsApp Number');
     setVal('tpl-pres-email', rs.presentationEmailLabel || 'Email ID');
     setVal('tpl-pres-institution', rs.presentationInstitutionLabel || 'Institution Name');
-    setVal('tpl-pres-dept', rs.presentationDepartmentLabel || 'Department');
-    setVal('tpl-pres-course', rs.presentationCourseLabel || 'Course / Designation');
     setVal('tpl-pres-topic', rs.presentationTopicLabel || 'Presentation Title');
-    setVal('tpl-pres-abstract', rs.presentationAbstractLabel || 'Abstract');
     setVal('tpl-pres-proposal', rs.presentationProposalLabel || rs.presentationAbstractLabel || 'Attach your proposal');
     setVal('tpl-pres-note', rs.presentationFileNote || '');
     setVal('tpl-pres-btn', rs.presentationSubmitText || 'Submit & Send to WhatsApp');
@@ -3896,10 +3879,7 @@
       presentationWhatsappLabel: getVal('tpl-pres-wa') || 'WhatsApp Number',
       presentationEmailLabel: getVal('tpl-pres-email') || 'Email ID',
       presentationInstitutionLabel: getVal('tpl-pres-institution') || 'Institution Name',
-      presentationDepartmentLabel: getVal('tpl-pres-dept') || 'Department',
-      presentationCourseLabel: getVal('tpl-pres-course') || 'Course / Designation',
       presentationTopicLabel: getVal('tpl-pres-topic') || 'Presentation Title',
-      presentationAbstractLabel: getVal('tpl-pres-abstract') || 'Abstract',
       presentationProposalLabel: getVal('tpl-pres-proposal') || 'Attach your proposal',
       presentationFileNote: getVal('tpl-pres-note') || 'Files up to 500 MB can be included (PDF, DOC, DOCX, PPT, ZIP, etc.)',
       presentationSubmitText: getVal('tpl-pres-btn') || 'Submit & Send to WhatsApp',
