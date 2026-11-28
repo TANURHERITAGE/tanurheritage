@@ -894,9 +894,23 @@
                   <input type="text" id="tpl-pres-institution" class="form-control form-control-sm">
                 </div>
               </div>
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label small fw-semibold">Department Label</label>
+                  <input type="text" id="tpl-pres-dept" class="form-control form-control-sm" placeholder="Department">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-semibold">Course / Designation Label</label>
+                  <input type="text" id="tpl-pres-course" class="form-control form-control-sm" placeholder="Course / Designation">
+                </div>
+              </div>
               <div class="mb-2">
-                <label class="form-label small fw-semibold">Topic Field Label</label>
+                <label class="form-label small fw-semibold">Topic / Presentation Title Label</label>
                 <input type="text" id="tpl-pres-topic" class="form-control form-control-sm">
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Abstract Label</label>
+                <input type="text" id="tpl-pres-abstract" class="form-control form-control-sm" placeholder="Abstract / Summary">
               </div>
               <div class="mb-2">
                 <label class="form-label small fw-semibold">Proposal Upload Label</label>
@@ -906,9 +920,15 @@
                 <label class="form-label small fw-semibold">Attachment Limit Note</label>
                 <input type="text" id="tpl-pres-note" class="form-control form-control-sm">
               </div>
-              <div class="mb-2">
-                <label class="form-label small fw-semibold">Submit Button Text</label>
-                <input type="text" id="tpl-pres-btn" class="form-control form-control-sm">
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label small fw-semibold">WhatsApp Button Text</label>
+                  <input type="text" id="tpl-pres-btn" class="form-control form-control-sm">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-semibold">Gmail Button Text</label>
+                  <input type="text" id="tpl-pres-gmail-btn" class="form-control form-control-sm" placeholder="Send via Gmail (With Attachment)">
+                </div>
               </div>
               <div class="mb-0">
                 <label class="form-label small fw-semibold">Presentation Themes &amp; Guidelines Description</label>
@@ -948,13 +968,13 @@
           <table class="table table-hover table-bordered align-middle small mb-0">
             <thead class="table-light">
               <tr>
-                <th style="width: 130px;">Date &amp; Time</th>
-                <th>Type</th>
+                <th style="width: 140px;">Date &amp; ID</th>
+                <th>Type &amp; Channel</th>
                 <th>Programme</th>
-                <th>Participant Name</th>
+                <th>Applicant Name</th>
                 <th>Contact</th>
-                <th>Institution</th>
-                <th>Topic &amp; Proposal Document</th>
+                <th>Institution &amp; Dept</th>
+                <th>Presentation &amp; Proposal</th>
               </tr>
             </thead>
             <tbody id="supabase-registrations-tbody">
@@ -3586,10 +3606,14 @@
     setVal('tpl-pres-wa', rs.presentationWhatsappLabel || 'WhatsApp Number');
     setVal('tpl-pres-email', rs.presentationEmailLabel || 'Email ID');
     setVal('tpl-pres-institution', rs.presentationInstitutionLabel || 'Institution Name');
-    setVal('tpl-pres-topic', rs.presentationTopicLabel || 'Topic');
+    setVal('tpl-pres-dept', rs.presentationDepartmentLabel || 'Department');
+    setVal('tpl-pres-course', rs.presentationCourseLabel || 'Course / Designation');
+    setVal('tpl-pres-topic', rs.presentationTopicLabel || 'Presentation Title');
+    setVal('tpl-pres-abstract', rs.presentationAbstractLabel || 'Abstract');
     setVal('tpl-pres-proposal', rs.presentationProposalLabel || rs.presentationAbstractLabel || 'Attach your proposal');
     setVal('tpl-pres-note', rs.presentationFileNote || '');
     setVal('tpl-pres-btn', rs.presentationSubmitText || 'Submit & Send to WhatsApp');
+    setVal('tpl-pres-gmail-btn', rs.presentationGmailSubmitText || 'Send via Gmail (With Attachment)');
     setVal('tpl-pres-desc', rs.presentationDescription || '');
 
     // Render programmes list
@@ -3729,35 +3753,60 @@
           ? '<span class="badge bg-danger-subtle text-danger border border-danger">Presentation</span>'
           : '<span class="badge bg-primary-subtle text-primary border border-primary">Participant</span>';
 
+        const channelBadge = r.submission_channel === 'gmail'
+          ? '<span class="badge bg-danger text-white ms-1"><i class="bi bi-envelope-at-fill me-1"></i>Gmail</span>'
+          : (r.type === 'presentation' ? '<span class="badge bg-success text-white ms-1"><i class="bi bi-whatsapp me-1"></i>WhatsApp</span>' : '');
+
+        const emailStatusBadge = r.email_delivery_status
+          ? (r.email_delivery_status === 'delivered'
+              ? '<span class="badge bg-success-subtle text-success border border-success ms-1">Sent</span>'
+              : (r.email_delivery_status === 'fallback_link'
+                  ? '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning ms-1">Link fallback</span>'
+                  : '<span class="badge bg-danger-subtle text-danger border border-danger ms-1">Failed</span>'))
+          : '';
+
         let filesHtml = '<span class="text-muted">-</span>';
         const files = Array.isArray(r.proposal_files) ? r.proposal_files : [];
         if (files.length > 0) {
           filesHtml = files.map(function(f) {
             const safeName = safeHtml(f.name || 'proposal.pdf');
-            const safeUrl = f.url ? safeHtml(f.url) : '';
+            const safeUrl = f.signedUrl ? safeHtml(f.signedUrl) : (f.url ? safeHtml(f.url) : (r.signed_url ? safeHtml(r.signed_url) : ''));
             if (safeUrl) {
               return `<a href="${safeUrl}" target="_blank" rel="noopener" class="badge bg-danger text-white text-decoration-none me-1 mb-1 p-1 d-inline-flex align-items-center" title="Click to View / Download from Supabase Storage"><i class="bi bi-file-earmark-pdf me-1"></i> ${safeName}</a>`;
             }
             return `<span class="badge bg-light text-dark border me-1"><i class="bi bi-paperclip me-1"></i> ${safeName}</span>`;
           }).join(' ');
+        } else if (r.signed_url) {
+          filesHtml = `<a href="${safeHtml(r.signed_url)}" target="_blank" rel="noopener" class="badge bg-danger text-white text-decoration-none p-1 d-inline-flex align-items-center"><i class="bi bi-file-earmark-pdf me-1"></i> Proposal Document</a>`;
         }
 
         return `
           <tr>
-            <td class="text-nowrap text-muted">${dateStr}</td>
-            <td>${typeBadge}</td>
+            <td class="text-nowrap">
+              <div class="text-muted">${dateStr}</div>
+              ${r.application_id ? `<div class="mt-1"><span class="badge bg-dark">${safeHtml(r.application_id)}</span></div>` : ''}
+            </td>
+            <td>
+              <div>${typeBadge}</div>
+              <div class="mt-1">${channelBadge} ${emailStatusBadge}</div>
+            </td>
             <td><strong>${safeHtml(r.programme || 'RESEARCH CONCLAVE')}</strong></td>
             <td>
               <div class="fw-bold text-dark">${safeHtml(r.name || 'Anonymous')}</div>
+              ${r.course ? `<div class="small text-secondary">${safeHtml(r.course)}</div>` : ''}
             </td>
             <td>
               <div><a href="https://wa.me/${String(r.whatsapp || '').replace(/\\D/g, '')}" target="_blank" class="text-success text-decoration-none fw-semibold"><i class="bi bi-whatsapp me-1"></i> ${safeHtml(r.whatsapp || '')}</a></div>
               <div class="text-muted" style="font-size: 0.78rem;">${safeHtml(r.email || '')}</div>
             </td>
-            <td>${safeHtml(r.institution || '-')}</td>
+            <td>
+              <div class="fw-semibold text-dark">${safeHtml(r.institution || '-')}</div>
+              ${r.department ? `<div class="small text-muted">${safeHtml(r.department)}</div>` : ''}
+            </td>
             <td>
               ${r.topic ? `<div class="fw-semibold text-dark mb-1">${safeHtml(r.topic)}</div>` : ''}
               <div>${filesHtml}</div>
+              ${r.abstract ? `<details class="mt-1 small"><summary class="text-primary cursor-pointer">Abstract</summary><div class="p-2 mt-1 bg-light border rounded text-dark" style="max-width:280px; white-space:pre-wrap;">${safeHtml(r.abstract)}</div></details>` : ''}
             </td>
           </tr>
         `;
@@ -3776,17 +3825,23 @@
       alert('No registrations available to export.');
       return;
     }
-    const headers = ['Date', 'Type', 'Programme', 'Name', 'WhatsApp', 'Email', 'Institution', 'Topic', 'Files'];
+    const headers = ['Application ID', 'Date', 'Type', 'Channel', 'Email Status', 'Programme', 'Name', 'WhatsApp', 'Email', 'Institution', 'Department', 'Course', 'Topic', 'Abstract', 'Files'];
     const rows = list.map(r => [
+      r.application_id || '',
       new Date(r.created_at || Date.now()).toISOString(),
       r.type || '',
+      r.submission_channel || '',
+      r.email_delivery_status || '',
       r.programme || '',
       r.name || '',
       r.whatsapp || '',
       r.email || '',
       r.institution || '',
+      r.department || '',
+      r.course || '',
       r.topic || '',
-      (r.proposal_files || []).map(f => f.url || f.name).join('; ')
+      (r.abstract || '').replace(/\r?\n/g, ' '),
+      (r.proposal_files || []).map(f => f.name || f.url || '').join('; ')
     ]);
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.map(cell => '"' + String(cell || '').replace(/"/g, '""') + '"').join(','))].join('\\n');
     const encodedUri = encodeURI(csvContent);
@@ -3841,10 +3896,14 @@
       presentationWhatsappLabel: getVal('tpl-pres-wa') || 'WhatsApp Number',
       presentationEmailLabel: getVal('tpl-pres-email') || 'Email ID',
       presentationInstitutionLabel: getVal('tpl-pres-institution') || 'Institution Name',
-      presentationTopicLabel: getVal('tpl-pres-topic') || 'Topic',
+      presentationDepartmentLabel: getVal('tpl-pres-dept') || 'Department',
+      presentationCourseLabel: getVal('tpl-pres-course') || 'Course / Designation',
+      presentationTopicLabel: getVal('tpl-pres-topic') || 'Presentation Title',
+      presentationAbstractLabel: getVal('tpl-pres-abstract') || 'Abstract',
       presentationProposalLabel: getVal('tpl-pres-proposal') || 'Attach your proposal',
       presentationFileNote: getVal('tpl-pres-note') || 'Files up to 500 MB can be included (PDF, DOC, DOCX, PPT, ZIP, etc.)',
       presentationSubmitText: getVal('tpl-pres-btn') || 'Submit & Send to WhatsApp',
+      presentationGmailSubmitText: getVal('tpl-pres-gmail-btn') || 'Send via Gmail (With Attachment)',
       presentationDescription: getVal('tpl-pres-desc')
     };
   }

@@ -440,6 +440,30 @@
       box-shadow: 0 14px 30px rgba(18, 140, 126, 0.45);
     }
 
+    .btn-gmail-submit {
+      background: linear-gradient(135deg, #EA4335 0%, #C5221F 100%);
+      color: #ffffff !important;
+      font-family: 'Raleway', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      padding: 14px 28px;
+      border-radius: 30px;
+      border: none;
+      width: 100%;
+      letter-spacing: 0.4px;
+      box-shadow: 0 10px 25px rgba(234, 67, 53, 0.35);
+      transition: all 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn-gmail-submit:hover {
+      background: linear-gradient(135deg, #d93025 0%, #a51d1a 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(197, 34, 31, 0.45);
+    }
+
     .wa-target-note {
       font-size: 0.84rem;
       color: #5c6573;
@@ -634,18 +658,21 @@
           <div class="reg-guidelines-box mb-4 d-none" id="pres-guidelines-box"></div>
 
           <div id="pres-success-box" class="alert alert-success d-none mb-4" role="alert">
-            <h5 class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-2"></i>Proposal Ready for WhatsApp!</h5>
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+              <h5 class="fw-bold mb-0" id="pres-success-title"><i class="bi bi-check-circle-fill me-2 text-success"></i><span id="pres-success-title-text">Proposal Ready for WhatsApp!</span></h5>
+              <span class="badge bg-dark fs-6" id="pres-app-id-badge">CFP-2026-001</span>
+            </div>
             <p class="small mb-2" id="pres-success-note">
               WhatsApp chat has been prepared for <strong class="wa-num-display">+91 9605057688</strong>.
             </p>
             <div id="pres-selected-files-summary" class="mb-3"></div>
-            <div class="d-flex flex-wrap gap-2 mb-3">
+            <div class="d-flex flex-wrap gap-2 mb-3" id="pres-success-actions">
               <a href="#" target="_blank" rel="noopener" id="pres-wa-direct-btn" class="btn btn-success btn-sm fw-bold px-3 py-2">
                 <i class="bi bi-whatsapp me-1"></i> Open WhatsApp Chat
               </a>
-              <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="redownloadFiles()">
-                <i class="bi bi-download me-1"></i> Re-download File
-              </button>
+              <a href="#" target="_blank" rel="noopener" id="pres-download-link-btn" class="btn btn-outline-primary btn-sm fw-semibold px-3 py-2 d-none">
+                <i class="bi bi-download me-1"></i> Download Proposal
+              </a>
               <button type="button" class="btn btn-outline-secondary btn-sm" onclick="copyWhatsAppNumber()">
                 <i class="bi bi-telephone me-1"></i> Copy WhatsApp Number
               </button>
@@ -656,13 +683,13 @@
                 Submit Another Response
               </button>
             </div>
-            <div class="p-2 bg-white rounded border small text-muted">
-              <i class="bi bi-file-earmark-pdf fs-6 text-danger me-1"></i>
-              <strong>Direct WhatsApp Chat:</strong> Chat opens directly with <strong><span class="wa-num-display">+91 9605057688</span></strong>. Your details and attached document go directly into the chat for immediate in-app viewing and download.
+            <div class="p-2 bg-white rounded border small text-muted" id="pres-success-footer-note">
+              <i class="bi bi-shield-check fs-6 text-success me-1"></i>
+              <strong>Status: PENDING REVIEW</strong>. Details and proposal file are stored securely in Supabase.
             </div>
           </div>
 
-          <form id="presentation-form" onsubmit="submitPresentationForm(event)">
+          <form id="presentation-form" onsubmit="event.preventDefault();">
             <div class="row g-3">
               <div class="col-md-6">
                 <label for="pres-name" class="form-label" id="lbl-pres-name">Your Name *</label>
@@ -680,19 +707,31 @@
                 <label for="pres-institution" class="form-label" id="lbl-pres-institution">Institution Name *</label>
                 <input type="text" class="form-control" id="pres-institution" placeholder="Enter your institution / organization name" required>
               </div>
+              <div class="col-md-6">
+                <label for="pres-department" class="form-label" id="lbl-pres-department">Department *</label>
+                <input type="text" class="form-control" id="pres-department" placeholder="e.g. Department of History / Arabic" required>
+              </div>
+              <div class="col-md-6">
+                <label for="pres-course" class="form-label" id="lbl-pres-course">Course / Designation *</label>
+                <input type="text" class="form-control" id="pres-course" placeholder="e.g. Research Scholar / MA / PhD / Faculty" required>
+              </div>
               <div class="col-12">
-                <label for="pres-topic" class="form-label" id="lbl-pres-topic">Topic *</label>
-                <input type="text" class="form-control" id="pres-topic" placeholder="Enter your research / presentation topic" required>
+                <label for="pres-topic" class="form-label" id="lbl-pres-topic">Presentation Title *</label>
+                <input type="text" class="form-control" id="pres-topic" placeholder="Enter your research / presentation title" required>
+              </div>
+              <div class="col-12">
+                <label for="pres-abstract" class="form-label" id="lbl-pres-abstract">Abstract / Summary *</label>
+                <textarea class="form-control" id="pres-abstract" rows="4" placeholder="Enter a concise abstract / overview of your presentation proposal" required></textarea>
               </div>
 
-              <!-- Proposal File Upload (PDF, DOC, DOCX up to 500 MB) -->
+              <!-- Proposal File Upload (PDF, DOC, DOCX) -->
               <div class="col-12">
                 <div class="file-drop-card">
                   <label for="pres-proposal-file" class="form-label d-flex align-items-center justify-content-between mb-2">
                     <span><i class="bi bi-file-earmark-arrow-up text-primary me-1"></i> <span id="lbl-pres-proposal">Attach your proposal</span></span>
-                    <span class="badge bg-light text-dark border">Max <span class="max-mb-val">500</span> MB</span>
+                    <span class="badge bg-light text-dark border">PDF, DOC, DOCX &bull; Max <span class="max-mb-val">500</span> MB</span>
                   </label>
-                  <input type="file" class="form-control" id="pres-proposal-file" multiple accept=".pdf,application/pdf,.doc,.docx,.ppt,.pptx,.zip" onchange="handlePresentationFileChange(this, 'proposal')">
+                  <input type="file" class="form-control" id="pres-proposal-file" accept=".pdf,application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onchange="handlePresentationFileChange(this, 'proposal')">
                   <div id="pres-proposal-status"></div>
                 </div>
               </div>
@@ -700,17 +739,38 @@
               <div class="col-12">
                 <div class="alert alert-light border small text-secondary mb-0 py-2">
                   <i class="bi bi-info-circle-fill text-warning me-1"></i>
-                  <span id="lbl-pres-file-note">Files up to 500 MB can be attached (PDF, DOC, DOCX, PPT, ZIP, etc.). The proposal document goes directly into WhatsApp (<strong class="wa-num-display">9605057688</strong>) without external download links.</span>
+                  <span id="lbl-pres-file-note">Attach your proposal document (PDF, DOC, DOCX). Both WhatsApp and Gmail submissions store your document securely in private Supabase Storage.</span>
                 </div>
               </div>
 
+              <!-- DUAL SUBMISSION ACTIONS -->
               <div class="col-12 mt-4">
-                <button type="submit" class="btn-whatsapp-submit" id="btn-pres-submit-el">
-                  <i class="bi bi-whatsapp fs-5" id="btn-pres-submit-icon"></i>
-                  <span id="lbl-pres-submit">Submit &amp; Send to WhatsApp</span>
-                </button>
-                <div class="wa-target-note">
-                  <i class="bi bi-send-check me-1 text-success"></i> Proposal and details will open directly in WhatsApp (<strong class="wa-num-display">9605057688</strong>) for immediate in-app viewing and download.
+                <div class="p-3 bg-light rounded-3 border">
+                  <div class="fw-bold text-dark mb-2 d-flex align-items-center">
+                    <i class="bi bi-send-check-fill text-primary me-2"></i> Choose Submission Option:
+                  </div>
+                  <div class="row g-3">
+                    <!-- Option 1: WhatsApp Submission -->
+                    <div class="col-md-6">
+                      <button type="button" class="btn-whatsapp-submit" id="btn-pres-whatsapp" onclick="handlePresentationSubmit('whatsapp')">
+                        <i class="bi bi-whatsapp fs-5" id="btn-pres-wa-icon"></i>
+                        <span id="lbl-pres-submit">Submit &amp; Send to WhatsApp</span>
+                      </button>
+                      <div class="wa-target-note text-start mt-2">
+                        <i class="bi bi-check2-circle text-success me-1"></i> <strong>WhatsApp Option:</strong> Sends applicant details &amp; secure proposal download link to <strong><span class="wa-num-display">+91 9605057688</span></strong>.
+                      </div>
+                    </div>
+                    <!-- Option 2: Gmail Direct File Attachment -->
+                    <div class="col-md-6">
+                      <button type="button" class="btn-gmail-submit" id="btn-pres-gmail" onclick="handlePresentationSubmit('gmail')">
+                        <i class="bi bi-envelope-at-fill fs-5" id="btn-pres-gmail-icon"></i>
+                        <span id="lbl-pres-gmail-submit">Send via Gmail (With Attachment)</span>
+                      </button>
+                      <div class="wa-target-note text-start mt-2">
+                        <i class="bi bi-paperclip text-danger me-1"></i> <strong>Gmail Option:</strong> Emails full proposal directly to <strong>tanurheritage@gmail.com</strong> with actual PDF/DOCX file attached.
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -789,10 +849,14 @@
         presentationWhatsappLabel: 'WhatsApp Number',
         presentationEmailLabel: 'Email ID',
         presentationInstitutionLabel: 'Institution Name',
-        presentationTopicLabel: 'Topic',
+        presentationDepartmentLabel: 'Department',
+        presentationCourseLabel: 'Course / Designation',
+        presentationTopicLabel: 'Presentation Title',
+        presentationAbstractLabel: 'Abstract',
         presentationProposalLabel: 'Attach your proposal',
         presentationFileNote: 'Files up to 500 MB can be included (PDF, DOC, DOCX, PPT, ZIP, etc.)',
         presentationSubmitText: 'Submit & Send to WhatsApp',
+        presentationGmailSubmitText: 'Send via Gmail (With Attachment)',
         presentationDescription: 'Scholars, researchers, archivists, postgraduate students and manuscript enthusiasts are invited to submit research proposals on the following themes:\n\n* Major manuscript collections, libraries and archival centres\n* Traditional centres of Islamic learning and manuscript scholarship\n* Arabic, Arabi-Malayalam and Malayalam manuscript traditions\n* Contributions of scholars, scribes, copyists and collectors\n* Manuscripts as sources for the social, cultural and intellectual history of Malabar\n* Manuscript cataloguing, conservation and digitisation\n* Unpublished manuscripts and emerging research possibilities\n\nResearchers are encouraged to present original research, archival findings, fieldwork experiences and critical studies that contribute to a deeper understanding of Malabar\'s manuscript heritage.\n\nSubmit your research proposal and be part of an academic dialogue exploring the rich manuscript traditions of Malabar.\n\nSelected proposals will be considered for research presentations. Confirmation of acceptance will be communicated to the respective applicants following the review process. Applicants are requested to await the official notification regarding the approval of their proposals.'
       },
       programmes: [
@@ -1063,13 +1127,20 @@
       document.getElementById('lbl-pres-whatsapp').textContent = (settings.presentationWhatsappLabel || 'WhatsApp Number') + ' *';
       document.getElementById('lbl-pres-email').textContent = (settings.presentationEmailLabel || 'Email ID') + ' *';
       document.getElementById('lbl-pres-institution').textContent = (settings.presentationInstitutionLabel || 'Institution Name') + ' *';
-      document.getElementById('lbl-pres-topic').textContent = (settings.presentationTopicLabel || 'Topic') + ' *';
+      var presDeptEl = document.getElementById('lbl-pres-department');
+      if (presDeptEl) presDeptEl.textContent = (settings.presentationDepartmentLabel || 'Department') + ' *';
+      var presCourseEl = document.getElementById('lbl-pres-course');
+      if (presCourseEl) presCourseEl.textContent = (settings.presentationCourseLabel || 'Course / Designation') + ' *';
+      document.getElementById('lbl-pres-topic').textContent = (settings.presentationTopicLabel || 'Presentation Title') + ' *';
+      var presAbstractEl = document.getElementById('lbl-pres-abstract');
+      if (presAbstractEl) presAbstractEl.textContent = (settings.presentationAbstractLabel || 'Abstract / Summary') + ' *';
       var propLblEl = document.getElementById('lbl-pres-proposal');
-      if (propLblEl) propLblEl.textContent = settings.presentationProposalLabel || settings.presentationAbstractLabel || 'Attach your proposal';
+      if (propLblEl) propLblEl.textContent = settings.presentationProposalLabel || 'Attach your proposal';
       document.getElementById('lbl-pres-file-note').innerHTML =
-        escapeHtml(settings.presentationFileNote || ('Files up to ' + maxMB + ' MB can be included (PDF, DOC, DOCX, PPT, ZIP, etc.)')) +
-        ' &bull; Send proposal to WhatsApp: <strong class="wa-num-display">' + escapeHtml(waDisplay) + '</strong>';
+        'Attach your proposal document (PDF, DOC, DOCX up to ' + maxMB + ' MB). Your document is securely stored in private cloud storage. WhatsApp sends all details and a secure download link; Gmail directly emails the actual attached proposal document.';
       document.getElementById('lbl-pres-submit').textContent = settings.presentationSubmitText || 'Submit & Send to WhatsApp';
+      var gmailSubmitEl = document.getElementById('lbl-pres-gmail-submit');
+      if (gmailSubmitEl) gmailSubmitEl.textContent = settings.presentationGmailSubmitText || 'Send via Gmail (With Attachment)';
 
       var btnPart = document.getElementById('btn-opt-participant');
       var btnPres = document.getElementById('btn-opt-presentation');
@@ -1348,129 +1419,343 @@
     }
 
     async function submitPresentationForm(event) {
-      event.preventDefault();
-      var name = document.getElementById('pres-name').value.trim();
-      var wa = document.getElementById('pres-whatsapp').value.trim();
-      var email = document.getElementById('pres-email').value.trim();
-      var institution = document.getElementById('pres-institution').value.trim();
-      var topic = document.getElementById('pres-topic').value.trim();
+      if (event && event.preventDefault) event.preventDefault();
+      return handlePresentationSubmit('whatsapp');
+    }
+
+    async function handlePresentationSubmit(channel) {
+      var nameEl = document.getElementById('pres-name');
+      var waEl = document.getElementById('pres-whatsapp');
+      var emailEl = document.getElementById('pres-email');
+      var instEl = document.getElementById('pres-institution');
+      var deptEl = document.getElementById('pres-department');
+      var courseEl = document.getElementById('pres-course');
+      var topicEl = document.getElementById('pres-topic');
+      var abstractEl = document.getElementById('pres-abstract');
+
+      var name = nameEl ? nameEl.value.trim() : '';
+      var wa = waEl ? waEl.value.trim() : '';
+      var email = emailEl ? emailEl.value.trim() : '';
+      var institution = instEl ? instEl.value.trim() : '';
+      var department = deptEl ? deptEl.value.trim() : '';
+      var course = courseEl ? courseEl.value.trim() : '';
+      var topic = topicEl ? topicEl.value.trim() : '';
+      var abstractText = abstractEl ? abstractEl.value.trim() : '';
+
+      // Validation
+      if (!name) { alert('Please enter your full name.'); if (nameEl) nameEl.focus(); return; }
+      if (!wa) { alert('Please enter your WhatsApp / phone number.'); if (waEl) waEl.focus(); return; }
+      if (!email || !/\S+@\S+\.\S+/.test(email)) { alert('Please enter a valid email address.'); if (emailEl) emailEl.focus(); return; }
+      if (!institution) { alert('Please enter your institution name.'); if (instEl) instEl.focus(); return; }
+      if (!department) { alert('Please enter your department.'); if (deptEl) deptEl.focus(); return; }
+      if (!course) { alert('Please enter your course / designation.'); if (courseEl) courseEl.focus(); return; }
+      if (!topic) { alert('Please enter your presentation title.'); if (topicEl) topicEl.focus(); return; }
+      if (!abstractText) { alert('Please enter your abstract / summary.'); if (abstractEl) abstractEl.focus(); return; }
+
+      var files = (activeRegState.proposalFiles && activeRegState.proposalFiles.length)
+        ? activeRegState.proposalFiles
+        : (activeRegState.proposalFile ? [activeRegState.proposalFile] : []);
+
+      if (!files || files.length === 0) {
+        alert('Please attach your proposal document (PDF, DOC, or DOCX).');
+        var fileInp = document.getElementById('pres-proposal-file');
+        if (fileInp) fileInp.focus();
+        return;
+      }
+
+      var proposalFile = files[0];
+      var fileName = proposalFile.name || 'proposal.pdf';
+      var fileSize = proposalFile.size || 0;
+      var fileExt = fileName.split('.').pop().toLowerCase();
+      var allowedExts = ['pdf', 'doc', 'docx'];
+      if (!allowedExts.includes(fileExt)) {
+        alert('Supported proposal formats are PDF, DOC, or DOCX. You selected a .' + fileExt + ' file.');
+        return;
+      }
+
       var progTitle = (activeRegState.programme && activeRegState.programme.title) || 'RESEARCH CONCLAVE';
 
-      var files = (activeRegState.proposalFiles && activeRegState.proposalFiles.length) ? activeRegState.proposalFiles : (activeRegState.proposalFile ? [activeRegState.proposalFile] : []);
+      // Buttons loading state
+      var waBtn = document.getElementById('btn-pres-whatsapp');
+      var gmailBtn = document.getElementById('btn-pres-gmail');
+      if (waBtn) waBtn.disabled = true;
+      if (gmailBtn) gmailBtn.disabled = true;
 
-      var msg =
-        '*Tanur 2K26 Heritage Carnival - Call for Research Presentation*\n' +
-        '*Programme:* ' + progTitle + '\n' +
-        '*Registration Type:* Call for Research Presentation\n' +
-        '*Your Name:* ' + name + '\n' +
-        '*WhatsApp Number:* ' + wa + '\n' +
-        '*Email ID:* ' + email + '\n' +
-        '*Institution Name:* ' + institution + '\n' +
-        '*Topic:* ' + topic;
+      var waLbl = document.getElementById('lbl-pres-submit');
+      var gmailLbl = document.getElementById('lbl-pres-gmail-submit');
+      var prevWaText = waLbl ? waLbl.innerHTML : 'Submit &amp; Send to WhatsApp';
+      var prevGmailText = gmailLbl ? gmailLbl.innerHTML : 'Send via Gmail (With Attachment)';
 
-      if (files.length > 0) {
-        msg += '\n\n*Attached Proposal Document:*\n' +
-          files.map(function(f) { return '• ' + f.name + ' (' + formatFileSize(f.size) + ')'; }).join('\n');
+      if (channel === 'whatsapp') {
+        if (waLbl) waLbl.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Preparing Secure WhatsApp Link...';
+      } else {
+        if (gmailLbl) gmailLbl.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Attaching &amp; Sending via Gmail...';
       }
-
-      activeRegState.lastPresMessage = msg;
-
-      var waNumber = getTargetWhatsAppNumber();
-      var waDisplay = (activeRegState.programme && activeRegState.programme.whatsappNumber && activeRegState.programme.whatsappNumber.trim()) ? activeRegState.programme.whatsappNumber.trim() : (activeRegState.settings.whatsappNumber || '9605057688');
-      var waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(msg);
 
       try {
-        var existing = JSON.parse(localStorage.getItem('th_carnival_registrations') || '[]');
-        existing.push({
-          type: 'presentation',
-          programme: progTitle,
-          name: name,
-          whatsapp: wa,
-          email: email,
-          institution: institution,
-          topic: topic,
-          files: files.map(function(f) { return { name: f.name, size: formatFileSize(f.size) }; }),
-          date: new Date().toISOString()
-        });
-        localStorage.setItem('th_carnival_registrations', JSON.stringify(existing));
-      } catch (e) {}
-
-      // Upload files to Supabase Storage and save record to Supabase Database
-      if (typeof uploadProposalFileToSupabase === 'function' && files.length > 0) {
-        Promise.all(files.map(function(f) {
-          return uploadProposalFileToSupabase(f, progTitle);
-        })).then(function(uploadedFiles) {
-          var validFiles = (uploadedFiles || []).filter(Boolean);
-          if (typeof saveRegistrationToSupabase === 'function') {
-            saveRegistrationToSupabase({
-              type: 'presentation',
-              programme: progTitle,
-              name: name,
-              whatsapp: wa,
-              email: email,
-              institution: institution,
-              topic: topic,
-              proposal_files: validFiles.length ? validFiles : files.map(function(f) { return { name: f.name, size: f.size }; })
-            });
+        // 1. Generate Application ID (CFP-2026-XXX)
+        var appId = 'CFP-2026-' + Date.now().toString().slice(-3);
+        if (typeof generatePresentationApplicationId === 'function') {
+          try {
+            appId = await generatePresentationApplicationId();
+          } catch (e) {
+            console.warn('App ID gen warning:', e);
           }
-        }).catch(function(err) {
-          console.warn('Supabase upload notice:', err);
-        });
-      } else if (typeof saveRegistrationToSupabase === 'function') {
-        saveRegistrationToSupabase({
-          type: 'presentation',
-          programme: progTitle,
-          name: name,
-          whatsapp: wa,
-          email: email,
-          institution: institution,
-          topic: topic,
-          proposal_files: []
-        }).catch(function(err) {
-          console.warn('Supabase save notice:', err);
-        });
+        }
+
+        // 2. Upload file to private Supabase Storage & get signed URL
+        var uploadResult = null;
+        if (typeof uploadProposalFileToSupabase === 'function') {
+          uploadResult = await uploadProposalFileToSupabase(proposalFile, progTitle, 60 * 60 * 24 * 7);
+        }
+
+        var signedUrl = (uploadResult && (uploadResult.signedUrl || uploadResult.url)) || '';
+        var filePath = (uploadResult && uploadResult.path) || '';
+
+        // 3. Local storage backup
+        try {
+          var existing = JSON.parse(localStorage.getItem('th_carnival_registrations') || '[]');
+          existing.push({
+            application_id: appId,
+            type: 'presentation',
+            channel: channel,
+            programme: progTitle,
+            name: name,
+            whatsapp: wa,
+            email: email,
+            institution: institution,
+            department: department,
+            course: course,
+            topic: topic,
+            abstract: abstractText,
+            files: [{ name: fileName, size: formatFileSize(fileSize), signedUrl: signedUrl }],
+            date: new Date().toISOString()
+          });
+          localStorage.setItem('th_carnival_registrations', JSON.stringify(existing));
+        } catch (e) {}
+
+        // 4. Save to Supabase Database
+        if (typeof saveRegistrationToSupabase === 'function') {
+          await saveRegistrationToSupabase({
+            application_id: appId,
+            type: 'presentation',
+            programme: progTitle,
+            name: name,
+            whatsapp: wa,
+            email: email,
+            institution: institution,
+            department: department,
+            course: course,
+            topic: topic,
+            abstract: abstractText,
+            proposal_files: uploadResult ? [uploadResult] : [{ name: fileName, size: fileSize }],
+            proposal_path: filePath,
+            signed_url: signedUrl,
+            signed_url_expires_at: (uploadResult && uploadResult.expiresAt) || null,
+            submission_channel: channel,
+            email_delivery_status: (channel === 'gmail' ? 'pending' : null),
+            status: 'PENDING REVIEW'
+          });
+        }
+
+        // ==========================================
+        // CHANNEL A: WHATSAPP SUBMISSION
+        // ==========================================
+        if (channel === 'whatsapp') {
+          var waNumber = getTargetWhatsAppNumber();
+          var waDisplay = (activeRegState.programme && activeRegState.programme.whatsappNumber && activeRegState.programme.whatsappNumber.trim()) 
+            ? activeRegState.programme.whatsappNumber.trim() 
+            : (activeRegState.settings.whatsappNumber || '9605057688');
+
+          var msg =
+            '*Tanur 2K26 Heritage Carnival - Call for Research Presentation*\n' +
+            '*Application ID:* ' + appId + '\n' +
+            '*Programme:* ' + progTitle + '\n' +
+            '*Registration Type:* Call for Research Presentation\n' +
+            '*Applicant Name:* ' + name + '\n' +
+            '*WhatsApp Number:* ' + wa + '\n' +
+            '*Email ID:* ' + email + '\n' +
+            '*Institution Name:* ' + institution + '\n' +
+            '*Department:* ' + department + '\n' +
+            '*Course:* ' + course + '\n' +
+            '*Presentation Title:* ' + topic + '\n' +
+            '*Abstract:* ' + abstractText + '\n' +
+            '*Status:* PENDING REVIEW\n\n' +
+            '*Attached Proposal Document:*\n' +
+            '• File: ' + fileName + ' (' + formatFileSize(fileSize) + ')\n';
+
+          if (signedUrl) {
+            msg += '*Secure Proposal Download Link:*\n' + signedUrl + '\n\n' +
+              '*(Note: Click the secure link above to download and review the proposal. Document is stored in private cloud storage.)*';
+          } else {
+            msg += '*(Proposal uploaded to Supabase private storage)*';
+          }
+
+          activeRegState.lastPresMessage = msg;
+          var waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(msg);
+
+          // Update Success Box UI
+          document.getElementById('pres-success-title-text').textContent = 'Proposal Ready for WhatsApp!';
+          document.getElementById('pres-app-id-badge').textContent = 'Application ID: ' + appId;
+          document.getElementById('pres-success-note').innerHTML =
+            'WhatsApp chat with pre-filled details and secure proposal download link has been prepared for <strong>+' + escapeHtml(waDisplay) + '</strong>.';
+
+          var summaryHtml = 
+            '<div class="p-3 bg-white rounded-3 border mb-3 text-start">' +
+              '<div class="d-flex justify-content-between align-items-center mb-2">' +
+                '<span class="fw-bold text-dark"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> ' + escapeHtml(fileName) + ' <span class="text-muted small">(' + formatFileSize(fileSize) + ')</span></span>' +
+                '<span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-shield-check me-1"></i> Private Storage</span>' +
+              '</div>' +
+              '<div class="small text-muted mb-2"><strong>Presentation:</strong> ' + escapeHtml(topic) + ' &bull; <strong>Department:</strong> ' + escapeHtml(department) + '</div>' +
+              (signedUrl ? '<div class="mt-2"><a href="' + escapeHtml(signedUrl) + '" target="_blank" class="btn btn-outline-primary btn-sm py-1 px-3"><i class="bi bi-download me-1"></i> Test / View Secure Proposal Link</a></div>' : '') +
+            '</div>';
+
+          document.getElementById('pres-selected-files-summary').innerHTML = summaryHtml;
+          document.getElementById('pres-wa-direct-btn').href = waUrl;
+          document.getElementById('pres-wa-direct-btn').classList.remove('d-none');
+
+          var dlBtn = document.getElementById('pres-download-link-btn');
+          if (dlBtn && signedUrl) {
+            dlBtn.href = signedUrl;
+            dlBtn.classList.remove('d-none');
+          }
+
+          document.getElementById('presentation-form').classList.add('d-none');
+          document.getElementById('pres-success-box').classList.remove('d-none');
+
+          window.open(waUrl, '_blank', 'noopener');
+          return;
+        }
+
+        // ==========================================
+        // CHANNEL B: GMAIL DIRECT ATTACHMENT
+        // ==========================================
+        if (channel === 'gmail') {
+          // Read file bytes as Base64
+          var fileBase64 = await readFileAsBase64(proposalFile);
+
+          var emailPayload = {
+            application_id: appId,
+            full_name: name,
+            phone: wa,
+            email: email,
+            institution: institution,
+            department: department,
+            course: course,
+            presentation_title: topic,
+            abstract: abstractText,
+            proposal_path: filePath,
+            proposal_filename: fileName,
+            proposal_filesize: fileSize,
+            proposal_mimetype: proposalFile.type || (fileExt === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : (fileExt === 'doc' ? 'application/msword' : 'application/pdf')),
+            proposal_base64: fileBase64,
+            signed_url: signedUrl
+          };
+
+          // Call API: try local/Vercel API first, then Supabase Edge Function
+          var emailSent = false;
+          var resData = null;
+          var errorMsg = '';
+
+          var localApiUrl = '/api/send-presentation-email';
+          var edgeFnUrl = 'https://njsyqosawayoqsftcfpk.supabase.co/functions/v1/send-presentation-email';
+
+          try {
+            var apiRes = await fetch(localApiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(emailPayload)
+            });
+            if (apiRes.ok) {
+              resData = await apiRes.json();
+              emailSent = true;
+            } else {
+              var errJson = await apiRes.json().catch(function() { return {}; });
+              errorMsg = errJson.error || ('Server returned HTTP ' + apiRes.status);
+            }
+          } catch (e1) {
+            console.warn('Local API call failed, trying edge function:', e1);
+            try {
+              var edgeRes = await fetch(edgeFnUrl, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'apikey': (window.TANUR_SUPABASE_CONFIG && window.TANUR_SUPABASE_CONFIG.anonKey) || ''
+                },
+                body: JSON.stringify(emailPayload)
+              });
+              if (edgeRes.ok) {
+                resData = await edgeRes.json();
+                emailSent = true;
+              } else {
+                var errEdge = await edgeRes.json().catch(function() { return {}; });
+                errorMsg = errEdge.error || ('Edge function returned HTTP ' + edgeRes.status);
+              }
+            } catch (e2) {
+              errorMsg = e2.message || 'Network connection failed';
+            }
+          }
+
+          if (emailSent && resData && resData.success) {
+            document.getElementById('pres-success-title-text').textContent = 'Proposal Emailed Successfully!';
+            document.getElementById('pres-app-id-badge').textContent = 'Application ID: ' + appId;
+            document.getElementById('pres-success-note').innerHTML =
+              'An email with your attached proposal (<strong>' + escapeHtml(fileName) + '</strong>) and complete application details has been delivered directly to <strong>tanurheritage@gmail.com</strong>.';
+
+            var isExceeding = resData.is_exceeding_size;
+            var attachNotice = isExceeding 
+              ? '<div class="alert alert-warning small mb-2"><i class="bi bi-info-circle-fill me-1"></i> <strong>Attachment Notice:</strong> File size (' + formatFileSize(fileSize) + ') exceeded 25MB direct attachment limit. A secure, time-limited download link was embedded in the email.</div>'
+              : '<div class="badge bg-success-subtle text-success border border-success mb-2 p-2"><i class="bi bi-check-all me-1"></i> Actual ' + fileExt.toUpperCase() + ' document attached (' + formatFileSize(fileSize) + ')</div>';
+
+            var summaryHtml = 
+              '<div class="p-3 bg-white rounded-3 border mb-3 text-start">' +
+                '<div class="mb-2">' + attachNotice + '</div>' +
+                '<div class="small text-muted mb-1"><strong>Recipient:</strong> tanurheritage@gmail.com</div>' +
+                '<div class="small text-muted mb-1"><strong>Provider Message ID:</strong> <code>' + escapeHtml(resData.message_id || 'Delivered') + '</code></div>' +
+                '<div class="small text-muted mb-2"><strong>Status:</strong> PENDING REVIEW (Saved in Supabase Cloud DB)</div>' +
+                (signedUrl ? '<div class="mt-2"><a href="' + escapeHtml(signedUrl) + '" target="_blank" class="btn btn-outline-primary btn-sm py-1 px-3"><i class="bi bi-download me-1"></i> Download / View Attached File</a></div>' : '') +
+              '</div>';
+
+            document.getElementById('pres-selected-files-summary').innerHTML = summaryHtml;
+            document.getElementById('pres-wa-direct-btn').classList.add('d-none');
+
+            var dlBtn = document.getElementById('pres-download-link-btn');
+            if (dlBtn && signedUrl) {
+              dlBtn.href = signedUrl;
+              dlBtn.classList.remove('d-none');
+            }
+
+            document.getElementById('presentation-form').classList.add('d-none');
+            document.getElementById('pres-success-box').classList.remove('d-none');
+          } else {
+            // Failed email dispatch: do NOT delete application
+            alert('Your application (ID: ' + appId + ') and proposal file have been securely saved to our database, but automated Gmail dispatch encountered an issue: ' + errorMsg + '\n\nYou can click "Submit & Send to WhatsApp" to send your proposal link directly via WhatsApp.');
+            console.error('Email submission error:', errorMsg);
+          }
+        }
+
+      } catch (err) {
+        console.error('Submission exception:', err);
+        alert('An unexpected error occurred: ' + (err.message || err));
+      } finally {
+        if (waBtn) waBtn.disabled = false;
+        if (gmailBtn) gmailBtn.disabled = false;
+        if (waLbl) waLbl.innerHTML = prevWaText;
+        if (gmailLbl) gmailLbl.innerHTML = prevGmailText;
       }
+    }
 
-      // Render summary in success box
-      var summaryHtml = '';
-      if (files.length > 0) {
-        summaryHtml += '<div class="mb-3 p-3 bg-white rounded-3 border shadow-sm text-start">';
-        summaryHtml += '<div class="fw-bold mb-2 text-dark"><i class="bi bi-file-earmark-check-fill text-success me-1"></i> Uploaded Proposal Document' + (files.length > 1 ? 's (' + files.length + ')' : '') + ':</div>';
-        summaryHtml += '<div class="d-flex flex-column gap-2 mb-3">';
-        files.forEach(function(f) {
-          var isPdf = /\.pdf$/i.test(f.name);
-          var icon = isPdf ? 'bi-file-earmark-pdf-fill text-danger' : 'bi-file-earmark-text-fill text-primary';
-          summaryHtml += '<div class="d-flex align-items-center justify-content-between p-2 bg-light rounded border">' +
-            '<span class="text-truncate me-2"><i class="bi ' + icon + ' me-1 fs-5"></i> <strong>' + escapeHtml(f.name) + '</strong> <span class="text-muted small">(' + formatFileSize(f.size) + ')</span></span>' +
-            '<span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-check2"></i> Ready</span>' +
-          '</div>';
-        });
-        summaryHtml += '</div>';
-
-        summaryHtml += '<div class="p-3 bg-warning-subtle rounded-3 border border-warning text-dark mb-3">' +
-          '<div class="fw-bold fs-6 mb-2 text-warning-emphasis"><i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> Important: How to Attach Your Document in WhatsApp</div>' +
-          '<div class="small mb-2 text-secondary">WhatsApp Web / Desktop does not allow websites to automatically attach files from a web link for security reasons. Your proposal document has been downloaded to your computer.</div>' +
-          '<div class="mb-2 small"><span class="badge bg-dark me-1">Step 1</span> Click <strong>Open WhatsApp Chat</strong> below to open chat with <strong>' + escapeHtml(waDisplay) + '</strong>.</div>' +
-          '<div class="mb-2 small"><span class="badge bg-dark me-1">Step 2</span> Send your pre-filled registration details.</div>' +
-          '<div class="small fw-semibold text-success"><span class="badge bg-success me-1">Step 3</span> Click the <strong>📎 Paperclip</strong> icon &rarr; <strong>Document</strong> in WhatsApp (or drag your downloaded file from your download bar into the chat) and hit Send.</div>' +
-        '</div>';
-
-        summaryHtml += '</div>';
-      }
-
-      document.getElementById('pres-selected-files-summary').innerHTML = summaryHtml || '<div class="text-muted small mb-2">No proposal file attached. Registration text prepared.</div>';
-      document.getElementById('pres-wa-direct-btn').href = waUrl;
-
-      // Auto-download proposal file so it's ready on user's device
-      if (files.length > 0) {
-        triggerFileDownloads(files);
-      }
-
-      document.getElementById('presentation-form').classList.add('d-none');
-      document.getElementById('pres-success-box').classList.remove('d-none');
-
-      // Directly open chat with the designated number (Open Chat System):
-      window.open(waUrl, '_blank', 'noopener');
+    function readFileAsBase64(file) {
+      return new Promise(function(resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function() {
+          var dataUrl = reader.result;
+          var base64 = dataUrl.split(',')[1] || '';
+          resolve(base64);
+        };
+        reader.onerror = function(e) { reject(e); };
+        reader.readAsDataURL(file);
+      });
     }
 
     function copyRegText(kind) {
