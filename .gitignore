@@ -5,6 +5,7 @@
 .env*
 
 Thumbs.db
-*/Thumbs.db
+*Thumbs.db
 */*/Thumbs.db
 supabase/.temp/
+npm-cache/

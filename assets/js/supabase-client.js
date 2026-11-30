@@ -241,6 +241,23 @@ async function saveRegistrationToSupabase(regData) {
           status: payload.status
         };
         await client.from('presentation_applications').insert([presPayload]);
+        // Also insert into presentations table
+        await client.from('presentations').insert([{
+          application_id: presPayload.application_id,
+          programme: presPayload.programme,
+          full_name: presPayload.full_name,
+          phone: presPayload.phone,
+          email: presPayload.email,
+          institution: presPayload.institution,
+          department: presPayload.department,
+          presentation_title: presPayload.presentation_title,
+          proposal_path: presPayload.proposal_path,
+          signed_url: presPayload.signed_url,
+          signed_url_expires_at: presPayload.signed_url_expires_at,
+          submission_channel: presPayload.submission_channel,
+          email_delivery_status: presPayload.email_delivery_status,
+          status: presPayload.status
+        }]);
       } catch (presErr) {
         // Ignored if table not created yet
       }

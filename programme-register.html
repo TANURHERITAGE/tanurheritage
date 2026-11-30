@@ -1457,7 +1457,7 @@
       var prevGmailText = gmailLbl ? gmailLbl.innerHTML : 'Send via Gmail (With Attachment)';
 
       if (channel === 'whatsapp') {
-        if (waLbl) waLbl.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Preparing Secure WhatsApp Link...';
+        if (waLbl) waLbl.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Delivering Document to WhatsApp...';
       } else {
         if (gmailLbl) gmailLbl.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Attaching &amp; Sending via Gmail...';
       }
@@ -1523,13 +1523,72 @@
         }
 
         // ==========================================
-        // CHANNEL A: WHATSAPP SUBMISSION
+        // CHANNEL A: WHATSAPP AUTOMATED ACTUAL FILE DELIVERY
         // ==========================================
         if (channel === 'whatsapp') {
+          var fileBase64 = await readFileAsBase64(proposalFile);
           var waNumber = getTargetWhatsAppNumber();
           var waDisplay = (activeRegState.programme && activeRegState.programme.whatsappNumber && activeRegState.programme.whatsappNumber.trim()) 
             ? activeRegState.programme.whatsappNumber.trim() 
             : (activeRegState.settings.whatsappNumber || '9605057688');
+
+          var waPayload = {
+            application_id: appId,
+            full_name: name,
+            phone: wa,
+            email: email,
+            institution: institution,
+            presentation_title: topic,
+            proposal_path: filePath,
+            proposal_filename: fileName,
+            proposal_filesize: fileSize,
+            proposal_mimetype: proposalFile.type || (fileExt === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : (fileExt === 'doc' ? 'application/msword' : 'application/pdf')),
+            proposal_base64: fileBase64,
+            signed_url: signedUrl
+          };
+
+          var waDelivered = false;
+          var waResData = null;
+          var waError = '';
+
+          var localWaApiUrl = '/api/send-presentation-whatsapp';
+          var edgeWaUrl = 'https://njsyqosawayoqsftcfpk.supabase.co/functions/v1/send-presentation-whatsapp';
+
+          try {
+            var apiWaRes = await fetch(localWaApiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(waPayload)
+            });
+            if (apiWaRes.ok) {
+              waResData = await apiWaRes.json();
+              waDelivered = waResData && (waResData.success || waResData.delivery_status === 'delivered');
+            } else {
+              var errJson = await apiWaRes.json().catch(function() { return {}; });
+              waError = errJson.error || ('Server returned HTTP ' + apiWaRes.status);
+            }
+          } catch (e1) {
+            console.warn('Local WhatsApp API call failed, trying Edge function:', e1);
+            try {
+              var edgeWaRes = await fetch(edgeWaUrl, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'apikey': (window.TANUR_SUPABASE_CONFIG && window.TANUR_SUPABASE_CONFIG.anonKey) || ''
+                },
+                body: JSON.stringify(waPayload)
+              });
+              if (edgeWaRes.ok) {
+                waResData = await edgeWaRes.json();
+                waDelivered = waResData && (waResData.success || waResData.delivery_status === 'delivered');
+              } else {
+                var errEdge = await edgeWaRes.json().catch(function() { return {}; });
+                waError = errEdge.error || ('Edge function returned HTTP ' + edgeWaRes.status);
+              }
+            } catch (e2) {
+              waError = e2.message || 'Network connection failed';
+            }
+          }
 
           var msg =
             '*Tanur 2K26 Heritage Carnival - Call for Research Presentation*\n' +
@@ -1547,45 +1606,76 @@
 
           if (signedUrl) {
             msg += '*Secure Proposal Download Link:*\n' + signedUrl + '\n\n' +
-              '*(Note: Click the secure link above to download and review the proposal. Document is stored in private cloud storage.)*';
-          } else {
-            msg += '*(Proposal uploaded to Supabase private storage)*';
+              '*(Note: Document is stored in private cloud storage.)*';
           }
 
           activeRegState.lastPresMessage = msg;
           var waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(msg);
 
           // Update Success Box UI
-          document.getElementById('pres-success-title-text').textContent = 'Proposal Ready for WhatsApp!';
-          document.getElementById('pres-app-id-badge').textContent = 'Application ID: ' + appId;
-          document.getElementById('pres-success-note').innerHTML =
-            'WhatsApp chat with pre-filled details and secure proposal download link has been prepared for <strong>+' + escapeHtml(waDisplay) + '</strong>.';
+          if (waDelivered && waResData && waResData.message_id) {
+            document.getElementById('pres-success-title-text').textContent = 'Proposal Delivered via WhatsApp!';
+            document.getElementById('pres-app-id-badge').textContent = 'Application ID: ' + appId;
+            document.getElementById('pres-success-note').innerHTML =
+              'Your proposal document (<strong>' + escapeHtml(fileName) + '</strong>) and complete application details have been automatically delivered via Meta WhatsApp Business Cloud API to the administrator at <strong>+' + escapeHtml(waDisplay) + '</strong>.';
 
-          var summaryHtml = 
-            '<div class="p-3 bg-white rounded-3 border mb-3 text-start">' +
-              '<div class="d-flex justify-content-between align-items-center mb-2">' +
-                '<span class="fw-bold text-dark"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> ' + escapeHtml(fileName) + ' <span class="text-muted small">(' + formatFileSize(fileSize) + ')</span></span>' +
-                '<span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-shield-check me-1"></i> Private Storage</span>' +
-              '</div>' +
-              '<div class="small text-muted mb-2"><strong>Topic:</strong> ' + escapeHtml(topic) + ' &bull; <strong>Institution:</strong> ' + escapeHtml(institution) + '</div>' +
-              (signedUrl ? '<div class="mt-2"><a href="' + escapeHtml(signedUrl) + '" target="_blank" class="btn btn-outline-primary btn-sm py-1 px-3"><i class="bi bi-download me-1"></i> Test / View Secure Proposal Link</a></div>' : '') +
-            '</div>';
+            var summaryHtml = 
+              '<div class="p-3 bg-white rounded-3 border mb-3 text-start">' +
+                '<div class="d-flex justify-content-between align-items-center mb-2">' +
+                  '<span class="fw-bold text-dark"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> ' + escapeHtml(fileName) + ' <span class="text-muted small">(' + formatFileSize(fileSize) + ')</span></span>' +
+                  '<span class="badge bg-success text-white"><i class="bi bi-whatsapp me-1"></i> Document Delivered</span>' +
+                '</div>' +
+                '<div class="small text-muted mb-1"><strong>Provider Message ID:</strong> <code>' + escapeHtml(waResData.message_id) + '</code></div>' +
+                '<div class="small text-muted mb-2"><strong>Topic:</strong> ' + escapeHtml(topic) + ' &bull; <strong>Institution:</strong> ' + escapeHtml(institution) + '</div>' +
+                (signedUrl ? '<div class="mt-2"><a href="' + escapeHtml(signedUrl) + '" target="_blank" class="btn btn-outline-primary btn-sm py-1 px-3"><i class="bi bi-download me-1"></i> Test / View Secure Proposal Link</a></div>' : '') +
+              '</div>';
 
-          document.getElementById('pres-selected-files-summary').innerHTML = summaryHtml;
-          document.getElementById('pres-wa-direct-btn').href = waUrl;
-          document.getElementById('pres-wa-direct-btn').classList.remove('d-none');
+            document.getElementById('pres-selected-files-summary').innerHTML = summaryHtml;
+            document.getElementById('pres-wa-direct-btn').href = waUrl;
+            document.getElementById('pres-wa-direct-btn').innerHTML = '<i class="bi bi-whatsapp me-1"></i> Open Direct WhatsApp Chat (Optional)';
+            document.getElementById('pres-wa-direct-btn').classList.remove('d-none');
 
-          var dlBtn = document.getElementById('pres-download-link-btn');
-          if (dlBtn && signedUrl) {
-            dlBtn.href = signedUrl;
-            dlBtn.classList.remove('d-none');
+            var dlBtn = document.getElementById('pres-download-link-btn');
+            if (dlBtn && signedUrl) {
+              dlBtn.href = signedUrl;
+              dlBtn.classList.remove('d-none');
+            }
+
+            document.getElementById('presentation-form').classList.add('d-none');
+            document.getElementById('pres-success-box').classList.remove('d-none');
+            return;
+          } else {
+            // Handled when Meta credentials pending or fallback
+            document.getElementById('pres-success-title-text').textContent = 'Proposal Saved & Ready for WhatsApp!';
+            document.getElementById('pres-app-id-badge').textContent = 'Application ID: ' + appId;
+            document.getElementById('pres-success-note').innerHTML =
+              'Your application (ID: <strong>' + appId + '</strong>) and proposal file are securely stored in private cloud storage. Automated Meta Cloud API delivery returned: <em>' + escapeHtml(waError || 'Credentials pending') + '</em>. You can click below to open WhatsApp chat directly with your pre-filled details.';
+
+            var summaryHtml = 
+              '<div class="p-3 bg-white rounded-3 border mb-3 text-start">' +
+                '<div class="d-flex justify-content-between align-items-center mb-2">' +
+                  '<span class="fw-bold text-dark"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> ' + escapeHtml(fileName) + ' <span class="text-muted small">(' + formatFileSize(fileSize) + ')</span></span>' +
+                  '<span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-shield-check me-1"></i> Private Storage</span>' +
+                '</div>' +
+                '<div class="small text-muted mb-2"><strong>Topic:</strong> ' + escapeHtml(topic) + ' &bull; <strong>Institution:</strong> ' + escapeHtml(institution) + '</div>' +
+                (signedUrl ? '<div class="mt-2"><a href="' + escapeHtml(signedUrl) + '" target="_blank" class="btn btn-outline-primary btn-sm py-1 px-3"><i class="bi bi-download me-1"></i> Test / View Secure Proposal Link</a></div>' : '') +
+              '</div>';
+
+            document.getElementById('pres-selected-files-summary').innerHTML = summaryHtml;
+            document.getElementById('pres-wa-direct-btn').href = waUrl;
+            document.getElementById('pres-wa-direct-btn').innerHTML = '<i class="bi bi-whatsapp me-1"></i> Open WhatsApp Chat';
+            document.getElementById('pres-wa-direct-btn').classList.remove('d-none');
+
+            var dlBtn = document.getElementById('pres-download-link-btn');
+            if (dlBtn && signedUrl) {
+              dlBtn.href = signedUrl;
+              dlBtn.classList.remove('d-none');
+            }
+
+            document.getElementById('presentation-form').classList.add('d-none');
+            document.getElementById('pres-success-box').classList.remove('d-none');
+            return;
           }
-
-          document.getElementById('presentation-form').classList.add('d-none');
-          document.getElementById('pres-success-box').classList.remove('d-none');
-
-          window.open(waUrl, '_blank', 'noopener');
-          return;
         }
 
         // ==========================================

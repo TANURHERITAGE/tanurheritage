@@ -179,11 +179,52 @@ ${finalSignedUrl}`;
     const messageId = resendData.id || "resend-" + Date.now();
     const deliveryStatus = isExceedingSize ? "fallback_link" : "delivered";
 
-    // Attempt to update Supabase record
+    // Attempt to update Supabase records and log email delivery
     try {
       const supabaseUrl = process.env.SUPABASE_URL || "https://njsyqosawayoqsftcfpk.supabase.co";
       const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || "sb_publishable_yQv--nQGzo76VwHFkw2rww_CNcU_TQl";
-      await fetch(`${supabaseUrl}/rest/v1/carnival_registrations?application_id=eq.${encodeURIComponent(application_id)}`, {
+
+      // 1. Log in email_logs table
+      fetch(`${supabaseUrl}/rest/v1/email_logs`, {
+        method: "POST",
+        headers: {
+          "apikey": supabaseKey,
+          "Authorization": `Bearer ${supabaseKey}`,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          application_id,
+          recipient: RECIPIENT_EMAIL,
+          subject: emailSubject,
+          has_attachment: attachments.length > 0,
+          attachment_filename: fileName,
+          attachment_size: fileSize,
+          provider: "resend",
+          provider_message_id: messageId,
+          delivery_status: deliveryStatus
+        })
+      }).catch(() => {});
+
+      // 2. Update presentations table
+      fetch(`${supabaseUrl}/rest/v1/presentations?application_id=eq.${encodeURIComponent(application_id)}`, {
+        method: "PATCH",
+        headers: {
+          "apikey": supabaseKey,
+          "Authorization": `Bearer ${supabaseKey}`,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          email_delivery_status: deliveryStatus,
+          email_message_id: messageId,
+          submission_channel: "gmail",
+          updated_at: new Date().toISOString()
+        })
+      }).catch(() => {});
+
+      // 3. Update carnival_registrations table for admin panel compatibility
+      fetch(`${supabaseUrl}/rest/v1/carnival_registrations?application_id=eq.${encodeURIComponent(application_id)}`, {
         method: "PATCH",
         headers: {
           "apikey": supabaseKey,
@@ -196,7 +237,8 @@ ${finalSignedUrl}`;
           email_message_id: messageId,
           submission_channel: "gmail"
         })
-      });
+      }).catch(() => {});
+
     } catch (dbErr) {
       console.warn("DB update notice:", dbErr);
     }
