@@ -1,8 +1,10 @@
 /**
  * Vercel Serverless Function - send-presentation-whatsapp
  * Automated WhatsApp Document Delivery via Meta WhatsApp Business Cloud API.
- * Uploads proposal file bytes to Meta Media API and delivers the actual document attachment
- * to the configured admin WhatsApp number with complete applicant details.
+ * Uploads proposal file bytes to Meta Media API and delivers the actual native document attachment
+ * directly to the admin WhatsApp number with complete applicant details.
+ * 
+ * ZERO DOWNLOAD LINKS. NO WA.ME LINKS. PURE NATIVE ATTACHMENT DELIVERY.
  */
 
 const DEFAULT_ADMIN_WHATSAPP = "919605057688";
@@ -36,7 +38,6 @@ export default async function handler(req, res) {
       proposal_filesize,
       proposal_mimetype,
       proposal_base64,
-      signed_url,
       whatsapp_token,
       phone_number_id,
       admin_number
@@ -63,7 +64,7 @@ export default async function handler(req, res) {
     let fileType = proposal_mimetype || "application/pdf";
     let fileSize = proposal_filesize || 0;
 
-    // 1. Process proposal file bytes
+    // 1. Process proposal file bytes (Strict requirement: actual file bytes must exist)
     if (proposal_base64) {
       fileBuffer = Buffer.from(proposal_base64, "base64");
       fileSize = fileBuffer.length;
@@ -84,6 +85,15 @@ export default async function handler(req, res) {
       } catch (storageErr) {
         console.warn("Storage retrieval notice:", storageErr);
       }
+    }
+
+    if (!fileBuffer || fileBuffer.length === 0) {
+      return res.status(400).json({
+        success: false,
+        delivery_status: "failed",
+        application_id,
+        error: "No proposal file bytes found. The actual proposal document is required for native WhatsApp attachment delivery."
+      });
     }
 
     // Message Caption / Body Format matching exact requirement
@@ -109,60 +119,65 @@ Status: PENDING REVIEW`;
         direction: "outbound",
         recipient: targetAdminNumber,
         delivery_status: "failed",
-        error_message: "WHATSAPP_CLOUD_API_TOKEN or WHATSAPP_PHONE_NUMBER_ID environment variables are not configured in Vercel/Supabase settings."
+        error_message: "WHATSAPP_CLOUD_API_TOKEN or WHATSAPP_PHONE_NUMBER_ID environment variables are not configured in Vercel settings."
       });
 
-      return res.status(200).json({
+      return res.status(503).json({
         success: false,
-        warning: "Meta WhatsApp credentials not configured on server",
+        error: "Meta WhatsApp Cloud API credentials (WHATSAPP_CLOUD_API_TOKEN and WHATSAPP_PHONE_NUMBER_ID) are not configured in Vercel environment variables. The proposal file and application details were securely saved in Supabase, but automated document delivery cannot proceed without Meta credentials.",
         application_id,
-        delivery_status: "pending_configuration",
-        signed_url: signed_url || null,
-        message: "Application was securely saved to database. Automated WhatsApp delivery requires WHATSAPP_CLOUD_API_TOKEN and WHATSAPP_PHONE_NUMBER_ID."
+        delivery_status: "pending_configuration"
       });
     }
 
     // 3. Step A: Upload file bytes to Meta WhatsApp Media Endpoint
-    let mediaId = null;
-    let mediaUploadError = null;
+    const mediaUploadUrl = `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/media`;
+    const blob = new Blob([fileBuffer], { type: fileType });
+    const formData = new FormData();
+    formData.append("file", blob, fileName);
+    formData.append("messaging_product", "whatsapp");
+    formData.append("type", fileType);
 
-    if (fileBuffer && fileBuffer.length > 0) {
-      try {
-        const mediaUploadUrl = `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/media`;
-        const blob = new Blob([fileBuffer], { type: fileType });
-        const formData = new FormData();
-        formData.append("file", blob, fileName);
-        formData.append("messaging_product", "whatsapp");
-        formData.append("type", fileType);
+    const mediaRes = await fetch(mediaUploadUrl, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`
+      },
+      body: formData
+    });
 
-        const mediaRes = await fetch(mediaUploadUrl, {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${token}`
-          },
-          body: formData
-        });
+    const mediaJson = await mediaRes.json();
+    if (!mediaRes.ok || !mediaJson.id) {
+      const mediaUploadError = (mediaJson.error && mediaJson.error.message) || ("Media upload failed with status " + mediaRes.status);
+      console.error("Meta WhatsApp media upload error:", mediaUploadError);
 
-        const mediaJson = await mediaRes.json();
-        if (mediaRes.ok && mediaJson.id) {
-          mediaId = mediaJson.id;
-        } else {
-          mediaUploadError = mediaJson.error ? mediaJson.error.message : "Media upload returned status " + mediaRes.status;
-          console.warn("Meta media upload warning:", mediaUploadError);
-        }
-      } catch (mErr) {
-        mediaUploadError = mErr.message || "Failed to upload media to Meta";
-        console.warn("Media upload exception:", mErr);
-      }
+      await logWhatsAppActivity({
+        supabaseUrl,
+        supabaseKey,
+        application_id,
+        direction: "outbound",
+        recipient: targetAdminNumber,
+        delivery_status: "failed",
+        error_message: "Meta media upload failed: " + mediaUploadError
+      });
+
+      return res.status(502).json({
+        success: false,
+        error: "Failed to upload document attachment to Meta WhatsApp Cloud API: " + mediaUploadError,
+        application_id,
+        delivery_status: "failed"
+      });
     }
 
-    // 4. Step B: Send WhatsApp Message to Admin
+    const mediaId = mediaJson.id;
+
+    // 4. Step B: Send WhatsApp Document Message to Admin (ZERO download links)
     const messagesUrl = `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/messages`;
     let messagePayload = null;
     const templateName = process.env.WHATSAPP_DOCUMENT_TEMPLATE_NAME;
 
-    // Option 1: Template message with document header (if approved template is configured)
-    if (templateName && mediaId) {
+    // Option 1: Template message with document header (if approved template is configured for 24h window)
+    if (templateName) {
       messagePayload = {
         messaging_product: "whatsapp",
         recipient_type: "individual",
@@ -199,9 +214,8 @@ Status: PENDING REVIEW`;
           ]
         }
       };
-    }
-    // Option 2: Direct Document message with media ID
-    else if (mediaId) {
+    } else {
+      // Option 2: Native Document message with media ID
       messagePayload = {
         messaging_product: "whatsapp",
         recipient_type: "individual",
@@ -211,32 +225,6 @@ Status: PENDING REVIEW`;
           id: mediaId,
           filename: fileName,
           caption: caption
-        }
-      };
-    }
-    // Option 3: Document message with secure link fallback
-    else if (signed_url) {
-      messagePayload = {
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to: targetAdminNumber,
-        type: "document",
-        document: {
-          link: signed_url,
-          filename: fileName,
-          caption: caption
-        }
-      };
-    }
-    // Option 4: Text message fallback if document attachment could not be constructed
-    else {
-      messagePayload = {
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to: targetAdminNumber,
-        type: "text",
-        text: {
-          body: caption
         }
       };
     }
@@ -270,10 +258,9 @@ Status: PENDING REVIEW`;
 
       return res.status(502).json({
         success: false,
-        error: errMsg,
+        error: "Meta WhatsApp delivery failed: " + errMsg,
         application_id,
-        delivery_status: "failed",
-        signed_url: signed_url || null
+        delivery_status: "failed"
       });
     }
 
@@ -299,7 +286,7 @@ Status: PENDING REVIEW`;
       application_id,
       direction: "outbound",
       recipient: targetAdminNumber,
-      message_type: mediaId ? "document" : "text",
+      message_type: "document",
       media_id: mediaId,
       message_id: messageId,
       delivery_status: "delivered",

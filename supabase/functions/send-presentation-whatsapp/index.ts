@@ -29,7 +29,6 @@ serve(async (req: Request) => {
       proposal_filesize,
       proposal_mimetype,
       proposal_base64,
-      signed_url,
       whatsapp_token,
       phone_number_id,
       admin_number
@@ -64,10 +63,24 @@ serve(async (req: Request) => {
         fileBuffer[i] = binaryString.charCodeAt(i);
       }
     } else if (proposal_path) {
-      const { data, error } = await supabase.storage.from("presentation-proposals").download(proposal_path);
-      if (!error && data) {
-        fileBuffer = new Uint8Array(await data.arrayBuffer());
+      const { data: fileData, error: dlErr } = await supabase.storage
+        .from("presentation-proposals")
+        .download(proposal_path);
+      if (!dlErr && fileData) {
+        fileBuffer = new Uint8Array(await fileData.arrayBuffer());
       }
+    }
+
+    if (!fileBuffer || fileBuffer.length === 0) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          delivery_status: "failed",
+          application_id,
+          error: "No proposal file bytes found. The actual proposal document is required for native WhatsApp attachment delivery."
+        }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const caption = 
@@ -80,59 +93,71 @@ Institution: ${institution || "N/A"}${department && department.trim() ? `\nDepar
 Presentation Title: ${presentation_title || "N/A"}
 Status: PENDING REVIEW`;
 
-    // 2. Check credentials
+    // 2. Validate Meta credentials
     if (!token || !phoneId) {
-      await supabase.from("whatsapp_logs").insert([{
+      await supabase.from("whatsapp_logs").insert({
         application_id,
         direction: "outbound",
         recipient: targetAdminNumber,
         delivery_status: "failed",
         error_message: "WHATSAPP_CLOUD_API_TOKEN or WHATSAPP_PHONE_NUMBER_ID not configured."
-      }]);
+      });
 
       return new Response(
         JSON.stringify({
           success: false,
-          warning: "Meta WhatsApp credentials not configured on server",
+          error: "Meta WhatsApp credentials not configured. Please set WHATSAPP_CLOUD_API_TOKEN and WHATSAPP_PHONE_NUMBER_ID.",
           application_id,
-          delivery_status: "pending_configuration",
-          signed_url: signed_url || null
+          delivery_status: "pending_configuration"
         }),
-        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // 3. Upload Media to Meta Media API
-    let mediaId: string | null = null;
-    if (fileBuffer && fileBuffer.byteLength > 0) {
-      try {
-        const formData = new FormData();
-        const blob = new Blob([fileBuffer], { type: fileType });
-        formData.append("file", blob, fileName);
-        formData.append("messaging_product", "whatsapp");
-        formData.append("type", fileType);
+    // 3. Step A: Upload file bytes to Meta Media Endpoint
+    const mediaUploadUrl = `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/media`;
+    const blob = new Blob([fileBuffer], { type: fileType });
+    const formData = new FormData();
+    formData.append("file", blob, fileName);
+    formData.append("messaging_product", "whatsapp");
+    formData.append("type", fileType);
 
-        const mediaRes = await fetch(`https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/media`, {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${token}` },
-          body: formData
-        });
+    const mediaRes = await fetch(mediaUploadUrl, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${token}` },
+      body: formData
+    });
 
-        const mediaJson = await mediaRes.json();
-        if (mediaRes.ok && mediaJson.id) {
-          mediaId = mediaJson.id;
-        }
-      } catch (mErr) {
-        console.warn("Media upload exception:", mErr);
-      }
+    const mediaJson = await mediaRes.json();
+    if (!mediaRes.ok || !mediaJson.id) {
+      const mediaUploadError = (mediaJson.error && mediaJson.error.message) || ("Media upload failed with HTTP " + mediaRes.status);
+      await supabase.from("whatsapp_logs").insert({
+        application_id,
+        direction: "outbound",
+        recipient: targetAdminNumber,
+        delivery_status: "failed",
+        error_message: "Meta media upload failed: " + mediaUploadError
+      });
+
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "Failed to upload document attachment to Meta WhatsApp Cloud API: " + mediaUploadError,
+          application_id,
+          delivery_status: "failed"
+        }),
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
-    // 4. Send WhatsApp Document Message
+    const mediaId = mediaJson.id;
+
+    // 4. Step B: Send WhatsApp Document Message
     const messagesUrl = `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/messages`;
-    let messagePayload: any = null;
     const templateName = Deno.env.get("WHATSAPP_DOCUMENT_TEMPLATE_NAME");
 
-    if (templateName && mediaId) {
+    let messagePayload: any = null;
+    if (templateName) {
       messagePayload = {
         messaging_product: "whatsapp",
         recipient_type: "individual",
@@ -161,29 +186,17 @@ Status: PENDING REVIEW`;
           ]
         }
       };
-    } else if (mediaId) {
-      messagePayload = {
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to: targetAdminNumber,
-        type: "document",
-        document: { id: mediaId, filename: fileName, caption }
-      };
-    } else if (signed_url) {
-      messagePayload = {
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to: targetAdminNumber,
-        type: "document",
-        document: { link: signed_url, filename: fileName, caption }
-      };
     } else {
       messagePayload = {
         messaging_product: "whatsapp",
         recipient_type: "individual",
         to: targetAdminNumber,
-        type: "text",
-        text: { body: caption }
+        type: "document",
+        document: {
+          id: mediaId,
+          filename: fileName,
+          caption: caption
+        }
       };
     }
 
@@ -197,27 +210,31 @@ Status: PENDING REVIEW`;
     });
 
     const sendJson = await sendRes.json();
-
     if (!sendRes.ok) {
-      const errMsg = sendJson.error?.message || ("Meta API returned HTTP " + sendRes.status);
-      await supabase.from("whatsapp_logs").insert([{
+      const errMsg = (sendJson.error && sendJson.error.message) || ("Meta API returned HTTP " + sendRes.status);
+      await supabase.from("whatsapp_logs").insert({
         application_id,
         direction: "outbound",
         recipient: targetAdminNumber,
         delivery_status: "failed",
         error_message: errMsg,
         payload: messagePayload
-      }]);
+      });
 
       return new Response(
-        JSON.stringify({ success: false, error: errMsg, application_id, delivery_status: "failed" }),
+        JSON.stringify({
+          success: false,
+          error: "Meta WhatsApp delivery failed: " + errMsg,
+          application_id,
+          delivery_status: "failed"
+        }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const messageId = sendJson.messages?.[0]?.id || ("wa-" + Date.now());
+    const messageId = (sendJson.messages && sendJson.messages[0] && sendJson.messages[0].id) || ("wa-" + Date.now());
 
-    // Update DB
+    // 5. Update presentation record
     await supabase.from("presentations").update({
       whatsapp_status: "delivered",
       whatsapp_message_id: messageId,
@@ -229,17 +246,17 @@ Status: PENDING REVIEW`;
       whatsapp_message_id: messageId
     }).eq("application_id", application_id);
 
-    // Audit log
-    await supabase.from("whatsapp_logs").insert([{
+    // 6. Log success
+    await supabase.from("whatsapp_logs").insert({
       application_id,
       direction: "outbound",
       recipient: targetAdminNumber,
-      message_type: mediaId ? "document" : "text",
+      message_type: "document",
       media_id: mediaId,
       message_id: messageId,
       delivery_status: "delivered",
       payload: messagePayload
-    }]);
+    });
 
     return new Response(
       JSON.stringify({
@@ -248,7 +265,8 @@ Status: PENDING REVIEW`;
         media_id: mediaId,
         delivery_status: "delivered",
         application_id,
-        recipient: targetAdminNumber
+        recipient: targetAdminNumber,
+        filename: fileName
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

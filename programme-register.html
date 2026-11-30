@@ -667,7 +667,7 @@
             </p>
             <div id="pres-selected-files-summary" class="mb-3"></div>
             <div class="d-flex flex-wrap gap-2 mb-3" id="pres-success-actions">
-              <a href="#" target="_blank" rel="noopener" id="pres-wa-direct-btn" class="btn btn-success btn-sm fw-bold px-3 py-2">
+              <a href="#" target="_blank" rel="noopener" id="pres-wa-direct-btn" class="btn btn-success btn-sm fw-bold px-3 py-2 d-none">
                 <i class="bi bi-whatsapp me-1"></i> Open WhatsApp Chat
               </a>
               <a href="#" target="_blank" rel="noopener" id="pres-download-link-btn" class="btn btn-outline-primary btn-sm fw-semibold px-3 py-2 d-none">
@@ -742,17 +742,17 @@
                     <div class="col-md-6">
                       <button type="button" class="btn-whatsapp-submit" id="btn-pres-whatsapp" onclick="handlePresentationSubmit('whatsapp')">
                         <i class="bi bi-whatsapp fs-5" id="btn-pres-wa-icon"></i>
-                        <span id="lbl-pres-submit">Submit &amp; Send to WhatsApp</span>
+                        <span id="lbl-pres-submit">SEND VIA WHATSAPP</span>
                       </button>
                       <div class="wa-target-note text-start mt-2">
-                        <i class="bi bi-check2-circle text-success me-1"></i> <strong>WhatsApp Option:</strong> Sends applicant details &amp; secure proposal download link to <strong><span class="wa-num-display">+91 9605057688</span></strong>.
+                        <i class="bi bi-check2-circle text-success me-1"></i> <strong>WhatsApp Option:</strong> Automatically delivers proposal document &amp; applicant details directly to <strong><span class="wa-num-display">+91 9605057688</span></strong> on WhatsApp.
                       </div>
                     </div>
                     <!-- Option 2: Gmail Direct File Attachment -->
                     <div class="col-md-6">
                       <button type="button" class="btn-gmail-submit" id="btn-pres-gmail" onclick="handlePresentationSubmit('gmail')">
                         <i class="bi bi-envelope-at-fill fs-5" id="btn-pres-gmail-icon"></i>
-                        <span id="lbl-pres-gmail-submit">Send via Gmail (With Attachment)</span>
+                        <span id="lbl-pres-gmail-submit">SEND VIA GMAIL</span>
                       </button>
                       <div class="wa-target-note text-start mt-2">
                         <i class="bi bi-paperclip text-danger me-1"></i> <strong>Gmail Option:</strong> Emails full proposal directly to <strong>tanurheritage@gmail.com</strong> with actual PDF/DOCX file attached.
@@ -1116,10 +1116,10 @@
       var propLblEl = document.getElementById('lbl-pres-proposal');
       if (propLblEl) propLblEl.textContent = settings.presentationProposalLabel || 'Attach your proposal';
       document.getElementById('lbl-pres-file-note').innerHTML =
-        'Attach your proposal document (PDF, DOC, DOCX up to ' + maxMB + ' MB). Your document is securely stored in private cloud storage. WhatsApp sends all details and a secure download link; Gmail directly emails the actual attached proposal document.';
-      document.getElementById('lbl-pres-submit').textContent = settings.presentationSubmitText || 'Submit & Send to WhatsApp';
+        'Attach your proposal document (PDF, DOC, DOCX up to ' + maxMB + ' MB). Your document is securely delivered directly to our administration via WhatsApp or Gmail.';
+      document.getElementById('lbl-pres-submit').textContent = settings.presentationSubmitText || 'SEND VIA WHATSAPP';
       var gmailSubmitEl = document.getElementById('lbl-pres-gmail-submit');
-      if (gmailSubmitEl) gmailSubmitEl.textContent = settings.presentationGmailSubmitText || 'Send via Gmail (With Attachment)';
+      if (gmailSubmitEl) gmailSubmitEl.textContent = settings.presentationGmailSubmitText || 'SEND VIA GMAIL';
 
       var btnPart = document.getElementById('btn-opt-participant');
       var btnPres = document.getElementById('btn-opt-presentation');
@@ -1453,8 +1453,8 @@
 
       var waLbl = document.getElementById('lbl-pres-submit');
       var gmailLbl = document.getElementById('lbl-pres-gmail-submit');
-      var prevWaText = waLbl ? waLbl.innerHTML : 'Submit &amp; Send to WhatsApp';
-      var prevGmailText = gmailLbl ? gmailLbl.innerHTML : 'Send via Gmail (With Attachment)';
+      var prevWaText = waLbl ? waLbl.innerHTML : 'SEND VIA WHATSAPP';
+      var prevGmailText = gmailLbl ? gmailLbl.innerHTML : 'SEND VIA GMAIL';
 
       if (channel === 'whatsapp') {
         if (waLbl) waLbl.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Delivering Document to WhatsApp...';
@@ -1543,8 +1543,7 @@
             proposal_filename: fileName,
             proposal_filesize: fileSize,
             proposal_mimetype: proposalFile.type || (fileExt === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : (fileExt === 'doc' ? 'application/msword' : 'application/pdf')),
-            proposal_base64: fileBase64,
-            signed_url: signedUrl
+            proposal_base64: fileBase64
           };
 
           var waDelivered = false;
@@ -1590,90 +1589,38 @@
             }
           }
 
-          var msg =
-            '*Tanur 2K26 Heritage Carnival - Call for Research Presentation*\n' +
-            '*Application ID:* ' + appId + '\n' +
-            '*Programme:* ' + progTitle + '\n' +
-            '*Registration Type:* Call for Research Presentation\n' +
-            '*Applicant Name:* ' + name + '\n' +
-            '*WhatsApp Number:* ' + wa + '\n' +
-            '*Email ID:* ' + email + '\n' +
-            '*Institution Name:* ' + institution + '\n' +
-            '*Presentation Title:* ' + topic + '\n' +
-            '*Status:* PENDING REVIEW\n\n' +
-            '*Attached Proposal Document:*\n' +
-            '• File: ' + fileName + ' (' + formatFileSize(fileSize) + ')\n';
-
-          if (signedUrl) {
-            msg += '*Secure Proposal Download Link:*\n' + signedUrl + '\n\n' +
-              '*(Note: Document is stored in private cloud storage.)*';
-          }
-
-          activeRegState.lastPresMessage = msg;
-          var waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(msg);
-
-          // Update Success Box UI
+          // Update Success Box UI - ZERO wa.me links, ZERO download links
           if (waDelivered && waResData && waResData.message_id) {
             document.getElementById('pres-success-title-text').textContent = 'Proposal Delivered via WhatsApp!';
             document.getElementById('pres-app-id-badge').textContent = 'Application ID: ' + appId;
             document.getElementById('pres-success-note').innerHTML =
-              'Your proposal document (<strong>' + escapeHtml(fileName) + '</strong>) and complete application details have been automatically delivered via Meta WhatsApp Business Cloud API to the administrator at <strong>+' + escapeHtml(waDisplay) + '</strong>.';
+              'Your proposal document (<strong>' + escapeHtml(fileName) + '</strong>) and complete application details have been automatically delivered via Meta WhatsApp Business Cloud API directly into the administrator WhatsApp chat at <strong>+' + escapeHtml(waDisplay) + '</strong>.';
 
             var summaryHtml = 
               '<div class="p-3 bg-white rounded-3 border mb-3 text-start">' +
                 '<div class="d-flex justify-content-between align-items-center mb-2">' +
                   '<span class="fw-bold text-dark"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> ' + escapeHtml(fileName) + ' <span class="text-muted small">(' + formatFileSize(fileSize) + ')</span></span>' +
-                  '<span class="badge bg-success text-white"><i class="bi bi-whatsapp me-1"></i> Document Delivered</span>' +
+                  '<span class="badge bg-success text-white"><i class="bi bi-whatsapp me-1"></i> Native Document Delivered</span>' +
                 '</div>' +
-                '<div class="small text-muted mb-1"><strong>Provider Message ID:</strong> <code>' + escapeHtml(waResData.message_id) + '</code></div>' +
+                '<div class="small text-muted mb-1"><strong>WhatsApp Message ID:</strong> <code>' + escapeHtml(waResData.message_id) + '</code></div>' +
                 '<div class="small text-muted mb-2"><strong>Topic:</strong> ' + escapeHtml(topic) + ' &bull; <strong>Institution:</strong> ' + escapeHtml(institution) + '</div>' +
-                (signedUrl ? '<div class="mt-2"><a href="' + escapeHtml(signedUrl) + '" target="_blank" class="btn btn-outline-primary btn-sm py-1 px-3"><i class="bi bi-download me-1"></i> Test / View Secure Proposal Link</a></div>' : '') +
+                '<div class="small text-success"><i class="bi bi-check2-all me-1"></i> Actual document attachment was delivered directly to admin WhatsApp.</div>' +
               '</div>';
 
             document.getElementById('pres-selected-files-summary').innerHTML = summaryHtml;
-            document.getElementById('pres-wa-direct-btn').href = waUrl;
-            document.getElementById('pres-wa-direct-btn').innerHTML = '<i class="bi bi-whatsapp me-1"></i> Open Direct WhatsApp Chat (Optional)';
-            document.getElementById('pres-wa-direct-btn').classList.remove('d-none');
-
+            var waDirectBtn = document.getElementById('pres-wa-direct-btn');
+            if (waDirectBtn) waDirectBtn.classList.add('d-none');
             var dlBtn = document.getElementById('pres-download-link-btn');
-            if (dlBtn && signedUrl) {
-              dlBtn.href = signedUrl;
-              dlBtn.classList.remove('d-none');
-            }
+            if (dlBtn) dlBtn.classList.add('d-none');
 
             document.getElementById('presentation-form').classList.add('d-none');
             document.getElementById('pres-success-box').classList.remove('d-none');
             return;
           } else {
-            // Handled when Meta credentials pending or fallback
-            document.getElementById('pres-success-title-text').textContent = 'Proposal Saved & Ready for WhatsApp!';
-            document.getElementById('pres-app-id-badge').textContent = 'Application ID: ' + appId;
-            document.getElementById('pres-success-note').innerHTML =
-              'Your application (ID: <strong>' + appId + '</strong>) and proposal file are securely stored in private cloud storage. Automated Meta Cloud API delivery returned: <em>' + escapeHtml(waError || 'Credentials pending') + '</em>. You can click below to open WhatsApp chat directly with your pre-filled details.';
-
-            var summaryHtml = 
-              '<div class="p-3 bg-white rounded-3 border mb-3 text-start">' +
-                '<div class="d-flex justify-content-between align-items-center mb-2">' +
-                  '<span class="fw-bold text-dark"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> ' + escapeHtml(fileName) + ' <span class="text-muted small">(' + formatFileSize(fileSize) + ')</span></span>' +
-                  '<span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-shield-check me-1"></i> Private Storage</span>' +
-                '</div>' +
-                '<div class="small text-muted mb-2"><strong>Topic:</strong> ' + escapeHtml(topic) + ' &bull; <strong>Institution:</strong> ' + escapeHtml(institution) + '</div>' +
-                (signedUrl ? '<div class="mt-2"><a href="' + escapeHtml(signedUrl) + '" target="_blank" class="btn btn-outline-primary btn-sm py-1 px-3"><i class="bi bi-download me-1"></i> Test / View Secure Proposal Link</a></div>' : '') +
-              '</div>';
-
-            document.getElementById('pres-selected-files-summary').innerHTML = summaryHtml;
-            document.getElementById('pres-wa-direct-btn').href = waUrl;
-            document.getElementById('pres-wa-direct-btn').innerHTML = '<i class="bi bi-whatsapp me-1"></i> Open WhatsApp Chat';
-            document.getElementById('pres-wa-direct-btn').classList.remove('d-none');
-
-            var dlBtn = document.getElementById('pres-download-link-btn');
-            if (dlBtn && signedUrl) {
-              dlBtn.href = signedUrl;
-              dlBtn.classList.remove('d-none');
-            }
-
-            document.getElementById('presentation-form').classList.add('d-none');
-            document.getElementById('pres-success-box').classList.remove('d-none');
+            // Failed WhatsApp dispatch: do NOT generate download links or wa.me links!
+            var errDetail = waError || (waResData && (waResData.error || waResData.message)) || 'Automated document delivery could not be completed.';
+            alert('Your application (ID: ' + appId + ') and proposal document have been securely saved to our database.\n\nHowever, automated WhatsApp delivery encountered an issue: ' + errDetail + '\n\nPlease contact the administrator or ensure Meta WhatsApp Cloud API credentials are configured.');
+            console.error('WhatsApp submission error:', errDetail);
             return;
           }
         }
@@ -1777,7 +1724,7 @@
             document.getElementById('pres-success-box').classList.remove('d-none');
           } else {
             // Failed email dispatch: do NOT delete application
-            alert('Your application (ID: ' + appId + ') and proposal file have been securely saved to our database, but automated Gmail dispatch encountered an issue: ' + errorMsg + '\n\nYou can click "Submit & Send to WhatsApp" to send your proposal link directly via WhatsApp.');
+            alert('Your application (ID: ' + appId + ') and proposal file have been securely saved to our database, but automated Gmail dispatch encountered an issue: ' + errorMsg + '\n\nYou can click "SEND VIA WHATSAPP" to deliver your proposal document via WhatsApp.');
             console.error('Email submission error:', errorMsg);
           }
         }
