@@ -649,8 +649,10 @@
         "posterCaption": "Meet The Influencers – Official Poster",
         "enableParticipant": true,
         "participantOptionLabel": "Registration for Participation",
-        "enablePresentation": true,
+        "participantDescription": "",
+        "enablePresentation": false,
         "presentationOptionLabel": "Call for Research Presentation",
+        "presentationDescription": "",
         "whatsappNumber": ""
       },
       {
