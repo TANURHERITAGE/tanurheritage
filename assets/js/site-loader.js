@@ -474,6 +474,23 @@
         if (data.social.whatsapp_group) html += '<a href="' + data.social.whatsapp_group + '" target="_blank" rel="noopener" title="WhatsApp Community"><i class="bi bi-whatsapp"></i></a> ';
         if (html) c.innerHTML = html;
       });
+
+      // Follow Us Landing Page Links
+      var followMap = [
+        { id: 'follow-fb-link', url: data.social.facebook },
+        { id: 'follow-wa-link', url: data.social.whatsapp_channel || data.social.whatsapp_group },
+        { id: 'follow-ig-link', url: data.social.instagram },
+        { id: 'follow-yt-link', url: data.social.youtube }
+      ];
+      followMap.forEach(function(item) {
+        if (!item.url) return;
+        var el = document.getElementById(item.id);
+        if (el) {
+          el.href = item.url;
+          var urlTextEl = el.querySelector('.follow-url-text');
+          if (urlTextEl) urlTextEl.textContent = item.url;
+        }
+      });
     }
 
     // Footer Tagline
