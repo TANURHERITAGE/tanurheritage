@@ -177,23 +177,7 @@
         subGridContainer.innerHTML = subHtml;
       }
 
-      // 2C. Sidebar Highlight / View More (Top Right)
-      var sideHighlightContainer = document.getElementById('mag-side-highlight-container');
-      if (sideHighlightContainer && mag.sidebarHighlight) {
-        var sh = mag.sidebarHighlight;
-        var shTitle = sh.title || 'View More';
-        var shLink = sh.link || 'articles.html';
-        sideHighlightContainer.innerHTML =
-          '<a href="' + shLink + '" class="mag-side-highlight">' +
-            '<img src="' + (sh.image || 'assets/img/masonry-portfolio/masonry-portfolio-8.jpg') + '" alt="' + shTitle + '" onerror="this.src=\'assets/img/masonry-portfolio/masonry-portfolio-8.jpg\'">' +
-            '<div class="mag-side-highlight-overlay mag-view-more-overlay">' +
-              '<div class="mag-view-more-content">' +
-                '<span class="mag-view-more-btn">' + shTitle + ' <i class="bi bi-arrow-right ms-1"></i></span>' +
-                '<span class="mag-view-more-sub">Explore All Articles</span>' +
-              '</div>' +
-            '</div>' +
-          '</a>';
-      }
+      // 2C. Sidebar Highlight removed per layout update (articles View More link placed below articles grid)
 
       // 2D. MOST READ Numbered List
       var mostReadContainer = document.getElementById('mag-most-read-container');
