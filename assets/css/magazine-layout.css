@@ -329,6 +329,48 @@
   padding: 16px;
 }
 
+.mag-view-more-overlay {
+  background: linear-gradient(180deg, rgba(16, 18, 26, 0.45) 0%, rgba(16, 18, 26, 0.78) 100%);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.mag-view-more-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.mag-view-more-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ef6603;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 10px 24px;
+  border-radius: 50px;
+  box-shadow: 0 6px 18px rgba(239, 102, 3, 0.4);
+  transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.mag-side-highlight:hover .mag-view-more-btn {
+  background: #ff7518;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(239, 102, 3, 0.55);
+}
+
+.mag-view-more-sub {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
 .mag-side-highlight-title {
   color: #fff;
   font-size: 15px;

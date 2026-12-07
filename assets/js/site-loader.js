@@ -177,15 +177,20 @@
         subGridContainer.innerHTML = subHtml;
       }
 
-      // 2C. Sidebar Highlight (Top Right)
+      // 2C. Sidebar Highlight / View More (Top Right)
       var sideHighlightContainer = document.getElementById('mag-side-highlight-container');
       if (sideHighlightContainer && mag.sidebarHighlight) {
         var sh = mag.sidebarHighlight;
+        var shTitle = sh.title || 'View More';
+        var shLink = sh.link || 'articles.html';
         sideHighlightContainer.innerHTML =
-          '<a href="' + (sh.link || 'articles.html') + '" class="mag-side-highlight">' +
-            '<img src="' + sh.image + '" alt="' + sh.title + '" onerror="this.src=\'assets/img/masonry-portfolio/masonry-portfolio-8.jpg\'">' +
-            '<div class="mag-side-highlight-overlay">' +
-              '<p class="mag-side-highlight-title">' + sh.title + '</p>' +
+          '<a href="' + shLink + '" class="mag-side-highlight">' +
+            '<img src="' + (sh.image || 'assets/img/masonry-portfolio/masonry-portfolio-8.jpg') + '" alt="' + shTitle + '" onerror="this.src=\'assets/img/masonry-portfolio/masonry-portfolio-8.jpg\'">' +
+            '<div class="mag-side-highlight-overlay mag-view-more-overlay">' +
+              '<div class="mag-view-more-content">' +
+                '<span class="mag-view-more-btn">' + shTitle + ' <i class="bi bi-arrow-right ms-1"></i></span>' +
+                '<span class="mag-view-more-sub">Explore All Articles</span>' +
+              '</div>' +
             '</div>' +
           '</a>';
       }
@@ -475,7 +480,10 @@
         if (html) c.innerHTML = html;
       });
 
-      // Follow Us Landing Page Links
+      // Follow Us Landing Page QR Codes & Links
+      if (typeof window.renderFollowUsQRCodes === 'function') {
+        window.renderFollowUsQRCodes(data.social);
+      }
       var followMap = [
         { id: 'follow-fb-link', url: data.social.facebook },
         { id: 'follow-wa-link', url: data.social.whatsapp_channel || data.social.whatsapp_group },

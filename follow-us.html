@@ -5,8 +5,8 @@
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>Follow Us - The Tanur Heritage</title>
-  <meta name="description" content="Follow The Tanur Heritage on Facebook, WhatsApp, Instagram, and YouTube for the latest historical stories, events, videos, and heritage updates.">
-  <meta name="keywords" content="Tanur Heritage Follow Us, Tanur Heritage Facebook, Tanur Heritage WhatsApp, Tanur Heritage Instagram, Tanur Heritage YouTube">
+  <meta name="description" content="Follow The Tanur Heritage on Facebook, WhatsApp, Instagram, and YouTube. Scan or click any QR code to connect directly.">
+  <meta name="keywords" content="Tanur Heritage Follow Us, Tanur Heritage QR Code, Facebook, WhatsApp, Instagram, YouTube">
   <link rel="canonical" href="https://tanurheritage.in/follow-us.html">
 
   <!-- Favicons -->
@@ -94,137 +94,179 @@
       }
     }
 
-    /* ======= PAGE HERO ======= */
-    .follow-hero {
-      background: linear-gradient(135deg, #161824 0%, #2a2c39 60%, #1e2235 100%);
-      padding: 110px 0 60px;
-      text-align: center;
-      color: #fff;
-    }
-    .follow-hero h1 {
-      font-family: 'Raleway', sans-serif;
-      font-size: 3rem;
-      font-weight: 800;
-      letter-spacing: 3px;
-      color: #fff;
-      margin-bottom: 10px;
-    }
-    .follow-hero p {
-      font-size: 17px;
-      color: rgba(255,255,255,0.78);
-      max-width: 600px;
-      margin: 0 auto;
-    }
-    .follow-hero .hero-accent {
-      display: inline-block;
-      width: 60px;
-      height: 3px;
-      background: #ef6603;
-      margin: 18px auto 0;
-      border-radius: 2px;
+    /* ======= QR FOLLOW US LANDING SECTION ======= */
+    .follow-qr-section {
+      padding: 120px 0 80px;
+      background: #f5f6f8;
+      min-height: calc(100vh - 220px);
     }
 
-    /* ======= FOLLOW US LINKS SECTION ======= */
-    .follow-section {
-      padding: 64px 0 80px;
-      background: #fbfbfd;
+    .qr-hub-header {
+      text-align: center;
+      margin-bottom: 42px;
     }
-    .follow-card-wrapper {
-      max-width: 720px;
+
+    .qr-hub-title {
+      font-family: 'Poppins', 'Raleway', sans-serif;
+      font-size: 2.15rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #181b22;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .qr-hub-subtitle {
+      font-family: 'Roboto', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 500;
+      letter-spacing: 1.4px;
+      color: #6b7280;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .qr-hub-hint {
+      font-size: 0.88rem;
+      color: #6c757d;
+      margin: 0;
+    }
+
+    .qr-grid-wrap {
+      max-width: 780px;
       margin: 0 auto;
     }
-    .follow-row-link {
+
+    .qr-social-card {
       display: flex;
-      align-items: center;
-      gap: 18px;
-      background: #ffffff;
-      border: 1px solid rgba(32, 34, 46, 0.08);
-      border-radius: 16px;
-      padding: 18px 22px;
-      margin-bottom: 16px;
-      text-decoration: none !important;
-      box-shadow: 0 6px 20px rgba(22, 24, 36, 0.05);
-      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-    }
-    .follow-row-link:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 28px rgba(239, 102, 3, 0.14);
-      border-color: rgba(239, 102, 3, 0.45);
-    }
-    .follow-icon-circle {
-      flex-shrink: 0;
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      background: #ef6603;
-      color: #ffffff;
-      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
-      transition: background 0.22s ease, transform 0.22s ease;
+      background: #ffffff;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 18px;
+      padding: 28px 24px 24px;
+      text-decoration: none !important;
+      box-shadow: 0 6px 22px rgba(17, 24, 39, 0.05);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      height: 100%;
     }
-    .follow-row-link:hover .follow-icon-circle {
-      background: #d95a00;
-      transform: scale(1.05);
+
+    .qr-social-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 32px rgba(239, 102, 3, 0.14);
+      border-color: #ef6603;
     }
-    .follow-link-details {
-      flex-grow: 1;
-      min-width: 0;
-    }
-    .follow-platform-name {
+
+    .qr-card-label {
       font-family: 'Poppins', sans-serif;
-      font-size: 1.08rem;
+      font-size: 1.25rem;
       font-weight: 700;
-      color: #20222e;
-      margin: 0 0 3px 0;
+      color: #181b22;
+      margin-bottom: 18px;
+      text-align: center;
+      transition: color 0.2s ease;
     }
-    .follow-url-text {
-      display: block;
-      font-family: 'Roboto', sans-serif;
-      font-size: 0.9rem;
-      color: #55596b;
-      word-break: break-all;
-      line-height: 1.35;
-    }
-    .follow-row-link:hover .follow-url-text {
+
+    .qr-social-card:hover .qr-card-label {
       color: #ef6603;
     }
-    .follow-action-arrow {
-      flex-shrink: 0;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: #f4f5f9;
-      color: #20222e;
+
+    .qr-frame {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      background: #ffffff;
+      padding: 6px;
+      border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
+    }
+
+    .qr-svg-host {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-svg-host svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .qr-center-icon {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+      pointer-events: none;
+      transition: transform 0.25s ease;
+    }
+
+    .qr-social-card:hover .qr-center-icon {
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+
+    .qr-center-icon i {
+      font-size: 28px;
+      line-height: 1;
+      color: #111111;
+      transition: color 0.25s ease;
+    }
+
+    .qr-card-fb:hover .qr-center-icon i { color: #1877F2; }
+    .qr-card-wa:hover .qr-center-icon i { color: #25D366; }
+    .qr-card-ig:hover .qr-center-icon i { color: #E4405F; }
+    .qr-card-yt:hover .qr-center-icon i { color: #FF0000; }
+
+    .qr-tap-cue {
+      margin-top: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #6b7280;
+      padding: 5px 14px;
+      border-radius: 50px;
+      background: #f3f4f6;
       transition: background 0.22s ease, color 0.22s ease;
     }
-    .follow-row-link:hover .follow-action-arrow {
+
+    .qr-social-card:hover .qr-tap-cue {
       background: #ef6603;
       color: #ffffff;
     }
+
     @media (max-width: 576px) {
-      .follow-hero h1 {
-        font-size: 2.2rem;
+      .follow-qr-section {
+        padding: 100px 0 60px;
       }
-      .follow-row-link {
-        padding: 15px 16px;
-        gap: 14px;
+      .qr-hub-title {
+        font-size: 1.7rem;
       }
-      .follow-icon-circle {
+      .qr-frame {
+        width: 196px;
+        height: 196px;
+      }
+      .qr-center-icon {
         width: 46px;
         height: 46px;
-        font-size: 20px;
       }
-      .follow-platform-name {
-        font-size: 1rem;
-      }
-      .follow-url-text {
-        font-size: 0.82rem;
+      .qr-center-icon i {
+        font-size: 24px;
       }
     }
   </style>
@@ -259,84 +301,80 @@
 
   <main class="main">
 
-    <!-- Page Hero -->
-    <div class="follow-hero">
-      <div class="container">
-        <h1>FOLLOW US</h1>
-        <p>Stay connected with The Tanur Heritage across our official social channels</p>
-        <div class="hero-accent"></div>
-      </div>
-    </div>
-
     <!-- ======================================================
-         OFFICIAL SOCIAL LINKS LANDING SECTION
+         TANUR HERITAGE - QR CODE FOLLOW US HUB
          ====================================================== -->
-    <section id="follow-us" class="follow-section light-background">
+    <section id="follow-us" class="follow-qr-section">
       <div class="container">
-        <div class="container section-title" data-aos="fade-up">
-          <h2>Connect</h2>
-          <p>Our Official Channels</p>
+
+        <div class="qr-hub-header" data-aos="fade-up">
+          <h1 class="qr-hub-title">TANUR HERITAGE</h1>
+          <div class="qr-hub-subtitle">SCAN TO CONNECT</div>
+          <p class="qr-hub-hint">Scan any QR code or tap on a card to open the official page or app</p>
         </div>
 
-        <div class="follow-card-wrapper" data-aos="fade-up" data-aos-delay="100">
+        <div class="qr-grid-wrap" data-aos="fade-up" data-aos-delay="100">
+          <div class="row g-4 justify-content-center">
 
-          <!-- 1. Facebook -->
-          <a id="follow-fb-link" href="https://www.facebook.com/profile.php?id=61563132563708" target="_blank" rel="noopener" class="follow-row-link">
-            <div class="follow-icon-circle" aria-hidden="true">
-              <i class="bi bi-facebook"></i>
+            <!-- 1. Facebook -->
+            <div class="col-12 col-sm-6">
+              <a id="follow-fb-link" href="https://www.facebook.com/profile.php?id=61563132563708" target="_blank" rel="noopener" class="qr-social-card qr-card-fb" aria-label="Follow Tanur Heritage on Facebook">
+                <div class="qr-card-label">Facebook</div>
+                <div class="qr-frame">
+                  <div class="qr-svg-host" id="qr-fb-svg"></div>
+                  <div class="qr-center-icon" aria-hidden="true">
+                    <i class="bi bi-facebook"></i>
+                  </div>
+                </div>
+                <span class="qr-tap-cue">Open Facebook <i class="bi bi-box-arrow-up-right"></i></span>
+              </a>
             </div>
-            <div class="follow-link-details">
-              <h3 class="follow-platform-name">Facebook</h3>
-              <span class="follow-url-text">https://www.facebook.com/profile.php?id=61563132563708</span>
-            </div>
-            <div class="follow-action-arrow" aria-hidden="true">
-              <i class="bi bi-box-arrow-up-right"></i>
-            </div>
-          </a>
 
-          <!-- 2. WhatsApp -->
-          <a id="follow-wa-link" href="https://whatsapp.com/channel/0029VaejDuLI1rch0o5tn73w" target="_blank" rel="noopener" class="follow-row-link">
-            <div class="follow-icon-circle" aria-hidden="true">
-              <i class="bi bi-whatsapp"></i>
+            <!-- 2. WhatsApp -->
+            <div class="col-12 col-sm-6">
+              <a id="follow-wa-link" href="https://whatsapp.com/channel/0029VaejDuLI1rch0o5tn73w" target="_blank" rel="noopener" class="qr-social-card qr-card-wa" aria-label="Follow Tanur Heritage on WhatsApp">
+                <div class="qr-card-label">WhatsApp</div>
+                <div class="qr-frame">
+                  <div class="qr-svg-host" id="qr-wa-svg"></div>
+                  <div class="qr-center-icon" aria-hidden="true">
+                    <i class="bi bi-whatsapp"></i>
+                  </div>
+                </div>
+                <span class="qr-tap-cue">Open WhatsApp <i class="bi bi-box-arrow-up-right"></i></span>
+              </a>
             </div>
-            <div class="follow-link-details">
-              <h3 class="follow-platform-name">WhatsApp</h3>
-              <span class="follow-url-text">https://whatsapp.com/channel/0029VaejDuLI1rch0o5tn73w</span>
-            </div>
-            <div class="follow-action-arrow" aria-hidden="true">
-              <i class="bi bi-box-arrow-up-right"></i>
-            </div>
-          </a>
 
-          <!-- 3. Instagram -->
-          <a id="follow-ig-link" href="https://www.instagram.com/tanurheritage?igsh=bTZyOTExczI1cGF0" target="_blank" rel="noopener" class="follow-row-link">
-            <div class="follow-icon-circle" aria-hidden="true">
-              <i class="bi bi-instagram"></i>
+            <!-- 3. Instagram -->
+            <div class="col-12 col-sm-6">
+              <a id="follow-ig-link" href="https://www.instagram.com/tanurheritage?igsh=bTZyOTExczI1cGF0" target="_blank" rel="noopener" class="qr-social-card qr-card-ig" aria-label="Follow Tanur Heritage on Instagram">
+                <div class="qr-card-label">Instagram</div>
+                <div class="qr-frame">
+                  <div class="qr-svg-host" id="qr-ig-svg"></div>
+                  <div class="qr-center-icon" aria-hidden="true">
+                    <i class="bi bi-instagram"></i>
+                  </div>
+                </div>
+                <span class="qr-tap-cue">Open Instagram <i class="bi bi-box-arrow-up-right"></i></span>
+              </a>
             </div>
-            <div class="follow-link-details">
-              <h3 class="follow-platform-name">Instagram</h3>
-              <span class="follow-url-text">https://www.instagram.com/tanurheritage?igsh=bTZyOTExczI1cGF0</span>
-            </div>
-            <div class="follow-action-arrow" aria-hidden="true">
-              <i class="bi bi-box-arrow-up-right"></i>
-            </div>
-          </a>
 
-          <!-- 4. YouTube -->
-          <a id="follow-yt-link" href="https://youtube.com/@thetanurheritage?si=rTJ6PPk1Zgz3N1QH" target="_blank" rel="noopener" class="follow-row-link">
-            <div class="follow-icon-circle" aria-hidden="true">
-              <i class="bi bi-youtube"></i>
+            <!-- 4. YouTube -->
+            <div class="col-12 col-sm-6">
+              <a id="follow-yt-link" href="https://youtube.com/@thetanurheritage?si=rTJ6PPk1Zgz3N1QH" target="_blank" rel="noopener" class="qr-social-card qr-card-yt" aria-label="Follow Tanur Heritage on YouTube">
+                <div class="qr-card-label">YouTube</div>
+                <div class="qr-frame">
+                  <div class="qr-svg-host" id="qr-yt-svg"></div>
+                  <div class="qr-center-icon" aria-hidden="true">
+                    <i class="bi bi-youtube"></i>
+                  </div>
+                </div>
+                <span class="qr-tap-cue">Open YouTube <i class="bi bi-box-arrow-up-right"></i></span>
+              </a>
             </div>
-            <div class="follow-link-details">
-              <h3 class="follow-platform-name">YouTube</h3>
-              <span class="follow-url-text">https://youtube.com/@thetanurheritage?si=rTJ6PPk1Zgz3N1QH</span>
-            </div>
-            <div class="follow-action-arrow" aria-hidden="true">
-              <i class="bi bi-box-arrow-up-right"></i>
-            </div>
-          </a>
 
+          </div>
         </div>
+
       </div>
     </section>
 
@@ -370,12 +408,74 @@
   <script src="assets/vendor/aos/aos.js"></script>
   <script src="assets/vendor/glightbox/js/glightbox.min.js"></script>
   <script src="assets/vendor/swiper/swiper-bundle.min.js"></script>
+  <script src="assets/vendor/qrcode/qrcode.min.js"></script>
+
+  <script>
+    (function() {
+      /**
+       * Renders a crisp SVG QR code with Error Correction Level 'H' (30% damage tolerance)
+       * and clears a small circular center cutout so the platform icon sits cleanly in the middle.
+       */
+      function buildStyledQrSvg(url) {
+        if (typeof window.qrcode !== 'function' || !url) return '';
+        var qr = window.qrcode(0, 'H');
+        qr.addData(url);
+        qr.make();
+        var count = qr.getModuleCount();
+        var quiet = 1;
+        var total = count + quiet * 2;
+        var center = (count - 1) / 2;
+        var clearRadius = count * 0.135; // < 6% area cleared; safely within 30% H-level recovery
+
+        var rects = [];
+        for (var r = 0; r < count; r++) {
+          for (var c = 0; c < count; c++) {
+            if (!qr.isDark(r, c)) continue;
+            var dx = c - center;
+            var dy = r - center;
+            if ((dx * dx + dy * dy) <= (clearRadius * clearRadius)) continue;
+            rects.push('<rect x="' + (c + quiet) + '" y="' + (r + quiet) + '" width="1" height="1" rx="0.16" ry="0.16"/>');
+          }
+        }
+        return '<svg viewBox="0 0 ' + total + ' ' + total + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR Code">' +
+          '<rect width="' + total + '" height="' + total + '" fill="#ffffff"/>' +
+          '<g fill="#111111">' + rects.join('') + '</g>' +
+        '</svg>';
+      }
+
+      window.renderFollowUsQRCodes = function(socialData) {
+        var entries = [
+          { linkId: 'follow-fb-link', svgId: 'qr-fb-svg', url: socialData && socialData.facebook },
+          { linkId: 'follow-wa-link', svgId: 'qr-wa-svg', url: socialData && (socialData.whatsapp_channel || socialData.whatsapp_group) },
+          { linkId: 'follow-ig-link', svgId: 'qr-ig-svg', url: socialData && socialData.instagram },
+          { linkId: 'follow-yt-link', svgId: 'qr-yt-svg', url: socialData && socialData.youtube }
+        ];
+
+        entries.forEach(function(entry) {
+          var linkEl = document.getElementById(entry.linkId);
+          var svgEl = document.getElementById(entry.svgId);
+          if (!linkEl || !svgEl) return;
+          var targetUrl = (entry.url && entry.url.trim()) ? entry.url.trim() : linkEl.getAttribute('href');
+          linkEl.href = targetUrl;
+          svgEl.innerHTML = buildStyledQrSvg(targetUrl);
+        });
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+          window.renderFollowUsQRCodes();
+        });
+      } else {
+        window.renderFollowUsQRCodes();
+      }
+    })();
+  </script>
 
   <!-- Main JS File -->
   <script src="assets/js/main.js"></script>
 
   <!-- Dynamic Content Loader -->
-  <script src="assets/js/site-loader.js?v=1794791000000"></script>
+  <script src="assets/js/site-loader.js?v=1796641000000"></script>
 
 </body>
 
