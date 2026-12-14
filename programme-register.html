@@ -1538,11 +1538,12 @@
         // CHANNEL A: WHATSAPP AUTOMATED ACTUAL FILE DELIVERY
         // ==========================================
         if (channel === 'whatsapp') {
-          var fileBase64 = await readFileAsBase64(proposalFile);
           var waNumber = getTargetWhatsAppNumber();
           var waDisplay = (activeRegState.programme && activeRegState.programme.whatsappNumber && activeRegState.programme.whatsappNumber.trim()) 
             ? activeRegState.programme.whatsappNumber.trim() 
             : (activeRegState.settings.whatsappNumber || '9605057688');
+          var sendBase64ToApi = fileSize <= (1400 * 1024);
+          var fileBase64 = sendBase64ToApi ? await readFileAsBase64(proposalFile) : null;
 
           var waPayload = {
             application_id: appId,
@@ -1551,11 +1552,13 @@
             email: email,
             institution: institution,
             presentation_title: topic,
+            admin_number: waNumber,
             proposal_path: filePath,
             proposal_filename: fileName,
             proposal_filesize: fileSize,
             proposal_mimetype: proposalFile.type || (fileExt === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : (fileExt === 'doc' ? 'application/msword' : 'application/pdf')),
-            proposal_base64: fileBase64
+            proposal_base64: fileBase64,
+            signed_url: signedUrl || null
           };
 
           var waDelivered = false;
@@ -1606,7 +1609,7 @@
             document.getElementById('pres-success-title-text').textContent = 'Proposal Delivered via WhatsApp!';
             document.getElementById('pres-app-id-badge').textContent = 'Application ID: ' + appId;
             document.getElementById('pres-success-note').innerHTML =
-              'Your proposal document (<strong>' + escapeHtml(fileName) + '</strong>) and complete application details have been automatically delivered via Meta WhatsApp Business Cloud API directly into the administrator WhatsApp chat at <strong>+' + escapeHtml(waDisplay) + '</strong>.';
+              'Your proposal document (<strong>' + escapeHtml(fileName) + '</strong>) and complete application details have been automatically delivered directly into the administrator WhatsApp chat at <strong>+' + escapeHtml(waDisplay) + '</strong>.';
 
             var summaryHtml = 
               '<div class="p-3 bg-white rounded-3 border mb-3 text-start">' +
@@ -1631,7 +1634,7 @@
           } else {
             // Failed WhatsApp dispatch: do NOT generate download links or wa.me links!
             var errDetail = waError || (waResData && (waResData.error || waResData.message)) || 'Automated document delivery could not be completed.';
-            alert('Your application (ID: ' + appId + ') and proposal document have been securely saved to our database.\n\nHowever, automated WhatsApp delivery encountered an issue: ' + errDetail + '\n\nPlease contact the administrator or ensure Meta WhatsApp Cloud API credentials are configured.');
+            alert('Your application (ID: ' + appId + ') and proposal document have been securely saved to our database.\n\nHowever, automated WhatsApp delivery encountered an issue: ' + errDetail + '\n\nPlease contact the administrator or ensure the WhatsApp Gateway is connected and configured.');
             console.error('WhatsApp submission error:', errDetail);
             return;
           }

@@ -1,17 +1,20 @@
 /**
  * Vercel Serverless Function - send-presentation-whatsapp
- * Automated WhatsApp Document Delivery via Meta WhatsApp Business Cloud API.
- * Uploads proposal file bytes to Meta Media API and delivers the actual native document attachment
- * directly to the admin WhatsApp number with complete applicant details.
- * 
- * ZERO DOWNLOAD LINKS. NO WA.ME LINKS. PURE NATIVE ATTACHMENT DELIVERY.
+ * Automated WhatsApp Native Document Delivery via:
+ *   1. ECHO WA Messaging Gateway (https://waengine.getecho.co.in/api/v1/send.php) when ECHO_WA_API_KEY is configured.
+ *   2. Meta WhatsApp Business Cloud API when WHATSAPP_CLOUD_API_TOKEN & WHATSAPP_PHONE_NUMBER_ID are configured.
+ *
+ * Delivers the actual proposal file (PDF, DOC, DOCX) directly into the admin WhatsApp chat
+ * as a downloadable native document attachment with complete applicant details.
+ * ZERO DOWNLOAD LINKS IN CHAT. NO WA.ME LINKS.
  */
 
 const DEFAULT_ADMIN_WHATSAPP = "919605057688";
 const META_GRAPH_VERSION = "v18.0";
+const DEFAULT_ECHO_API_URL = "https://waengine.getecho.co.in/api/v1/send.php";
+const ECHO_BASE64_SAFE_LIMIT = 1400 * 1024; // ~1.4 MB raw -> ~1.87 MB base64 (safely under Echo 2 MB cap)
 
 export default async function handler(req, res) {
-  // CORS configuration
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Headers", "authorization, x-client-info, apikey, content-type");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -38,6 +41,8 @@ export default async function handler(req, res) {
       proposal_filesize,
       proposal_mimetype,
       proposal_base64,
+      signed_url,
+      echo_api_key,
       whatsapp_token,
       phone_number_id,
       admin_number
@@ -47,10 +52,12 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Missing required fields: application_id, full_name" });
     }
 
+    const echoApiKey = process.env.ECHO_WA_API_KEY || process.env.WHATSAPP_GATEWAY_API_KEY || echo_api_key;
+    const echoApiUrl = process.env.ECHO_WA_API_URL || DEFAULT_ECHO_API_URL;
     const token = process.env.WHATSAPP_CLOUD_API_TOKEN || process.env.META_WHATSAPP_TOKEN || whatsapp_token;
     const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID || phone_number_id;
+
     let targetAdminNumber = process.env.ADMIN_WHATSAPP_NUMBER || admin_number || DEFAULT_ADMIN_WHATSAPP;
-    // Clean target number: keep only digits
     targetAdminNumber = String(targetAdminNumber).replace(/\D/g, "");
     if (targetAdminNumber.length === 10) {
       targetAdminNumber = "91" + targetAdminNumber;
@@ -59,15 +66,13 @@ export default async function handler(req, res) {
     const supabaseUrl = process.env.SUPABASE_URL || "https://njsyqosawayoqsftcfpk.supabase.co";
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || "sb_publishable_yQv--nQGzo76VwHFkw2rww_CNcU_TQl";
 
+    const fileName = proposal_filename || "proposal_document.pdf";
+    const fileType = normalizeMimeType(fileName, proposal_mimetype);
     let fileBuffer = null;
-    let fileName = proposal_filename || "proposal_document.pdf";
-    let fileType = proposal_mimetype || "application/pdf";
-    let fileSize = proposal_filesize || 0;
 
-    // 1. Process proposal file bytes (Strict requirement: actual file bytes must exist)
+    // 1. Retrieve proposal file bytes (base64 or private Supabase Storage)
     if (proposal_base64) {
       fileBuffer = Buffer.from(proposal_base64, "base64");
-      fileSize = fileBuffer.length;
     } else if (proposal_path) {
       try {
         const downloadUrl = `${supabaseUrl}/storage/v1/object/presentation-proposals/${encodeURIComponent(proposal_path)}`;
@@ -78,9 +83,7 @@ export default async function handler(req, res) {
           }
         });
         if (storageRes.ok) {
-          const ab = await storageRes.arrayBuffer();
-          fileBuffer = Buffer.from(ab);
-          fileSize = fileBuffer.length;
+          fileBuffer = Buffer.from(await storageRes.arrayBuffer());
         }
       } catch (storageErr) {
         console.warn("Storage retrieval notice:", storageErr);
@@ -96,8 +99,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // Message Caption / Body Format matching exact requirement
-    const caption = 
+    const caption =
 `NEW PRESENTATION PROPOSAL
 Application ID: ${application_id}
 Applicant: ${full_name}
@@ -107,50 +109,134 @@ Institution: ${institution || "N/A"}${department && department.trim() ? `\nDepar
 Presentation Title: ${presentation_title || "N/A"}
 Status: PENDING REVIEW`;
 
-    // 2. Check if Meta WhatsApp Cloud API credentials are provided
-    if (!token || !phoneId) {
-      console.warn("Meta WhatsApp Cloud API credentials not configured (WHATSAPP_CLOUD_API_TOKEN or WHATSAPP_PHONE_NUMBER_ID missing).");
-      
-      // Log missing credentials in whatsapp_logs
-      await logWhatsAppActivity({
+    // 2A. Route 1: ECHO WA Messaging Gateway (preferred when ECHO_WA_API_KEY is configured)
+    if (echoApiKey) {
+      return await deliverViaEcho({
+        res,
+        echoApiKey,
+        echoApiUrl,
         supabaseUrl,
         supabaseKey,
         application_id,
-        direction: "outbound",
-        recipient: targetAdminNumber,
-        delivery_status: "failed",
-        error_message: "WHATSAPP_CLOUD_API_TOKEN or WHATSAPP_PHONE_NUMBER_ID environment variables are not configured in Vercel settings."
-      });
-
-      return res.status(503).json({
-        success: false,
-        error: "Meta WhatsApp Cloud API credentials (WHATSAPP_CLOUD_API_TOKEN and WHATSAPP_PHONE_NUMBER_ID) are not configured in Vercel environment variables. The proposal file and application details were securely saved in Supabase, but automated document delivery cannot proceed without Meta credentials.",
-        application_id,
-        delivery_status: "pending_configuration"
+        targetAdminNumber,
+        fileBuffer,
+        fileName,
+        fileType,
+        proposal_path,
+        signed_url,
+        caption
       });
     }
 
-    // 3. Step A: Upload file bytes to Meta WhatsApp Media Endpoint
-    const mediaUploadUrl = `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/media`;
-    const blob = new Blob([fileBuffer], { type: fileType });
-    const formData = new FormData();
-    formData.append("file", blob, fileName);
-    formData.append("messaging_product", "whatsapp");
-    formData.append("type", fileType);
+    // 2B. Route 2: Meta WhatsApp Business Cloud API
+    if (token && phoneId) {
+      return await deliverViaMeta({
+        res,
+        token,
+        phoneId,
+        supabaseUrl,
+        supabaseKey,
+        application_id,
+        full_name,
+        phone,
+        email,
+        institution,
+        department,
+        presentation_title,
+        targetAdminNumber,
+        fileBuffer,
+        fileName,
+        fileType,
+        caption
+      });
+    }
 
-    const mediaRes = await fetch(mediaUploadUrl, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${token}`
-      },
-      body: formData
+    // 2C. Neither gateway configured
+    await logWhatsAppActivity({
+      supabaseUrl,
+      supabaseKey,
+      application_id,
+      direction: "outbound",
+      recipient: targetAdminNumber,
+      delivery_status: "failed",
+      error_message: "Neither ECHO_WA_API_KEY nor Meta WhatsApp Cloud API credentials are configured in Vercel settings."
     });
 
-    const mediaJson = await mediaRes.json();
-    if (!mediaRes.ok || !mediaJson.id) {
-      const mediaUploadError = (mediaJson.error && mediaJson.error.message) || ("Media upload failed with status " + mediaRes.status);
-      console.error("Meta WhatsApp media upload error:", mediaUploadError);
+    return res.status(503).json({
+      success: false,
+      error: "WhatsApp delivery credentials (ECHO_WA_API_KEY or Meta Cloud API credentials) are not configured on the server. Application and file are saved securely in Supabase.",
+      application_id,
+      delivery_status: "pending_configuration"
+    });
 
+  } catch (err) {
+    console.error("send-presentation-whatsapp exception:", err);
+    return res.status(500).json({ error: err.message || "Internal server error" });
+  }
+}
+
+function normalizeMimeType(fileName, providedMime) {
+  if (providedMime && providedMime.trim()) return providedMime.trim();
+  const ext = String(fileName || "").split(".").pop().toLowerCase();
+  if (ext === "docx") return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  if (ext === "doc") return "application/msword";
+  return "application/pdf";
+}
+
+/**
+ * Generates a short-lived signed URL from private Supabase Storage for large files (>1.4 MB)
+ * so Echo Gateway can download the file bytes and send an actual native WhatsApp attachment.
+ */
+async function createPrivateSignedUrl(supabaseUrl, supabaseKey, proposalPath) {
+  if (!proposalPath) return null;
+  try {
+    const signEndpoint = `${supabaseUrl}/storage/v1/object/sign/presentation-proposals/${encodeURIComponent(proposalPath).replace(/%2F/g, "/")}`;
+    const signRes = await fetch(signEndpoint, {
+      method: "POST",
+      headers: {
+        "apikey": supabaseKey,
+        "Authorization": `Bearer ${supabaseKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ expiresIn: 3600 })
+    });
+    if (!signRes.ok) return null;
+    const data = await signRes.json();
+    return data.signedURL ? `${supabaseUrl}/storage/v1${data.signedURL}` : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function deliverViaEcho({
+  res,
+  echoApiKey,
+  echoApiUrl,
+  supabaseUrl,
+  supabaseKey,
+  application_id,
+  targetAdminNumber,
+  fileBuffer,
+  fileName,
+  fileType,
+  proposal_path,
+  signed_url,
+  caption
+}) {
+  let echoPayload;
+  if (fileBuffer.length <= ECHO_BASE64_SAFE_LIMIT) {
+    echoPayload = {
+      phone: targetAdminNumber,
+      type: "document",
+      base64: fileBuffer.toString("base64"),
+      mimetype: fileType,
+      filename: fileName,
+      message: caption
+    };
+  } else {
+    const fetchableUrl = signed_url || (await createPrivateSignedUrl(supabaseUrl, supabaseKey, proposal_path));
+    if (!fetchableUrl) {
+      const msg = "Proposal file exceeds Echo 2 MB direct upload limit and no storage signed URL could be generated.";
       await logWhatsAppActivity({
         supabaseUrl,
         supabaseKey,
@@ -158,27 +244,155 @@ Status: PENDING REVIEW`;
         direction: "outbound",
         recipient: targetAdminNumber,
         delivery_status: "failed",
-        error_message: "Meta media upload failed: " + mediaUploadError
+        error_message: msg
       });
-
-      return res.status(502).json({
-        success: false,
-        error: "Failed to upload document attachment to Meta WhatsApp Cloud API: " + mediaUploadError,
-        application_id,
-        delivery_status: "failed"
-      });
+      return res.status(413).json({ success: false, error: msg, application_id, delivery_status: "failed" });
     }
+    echoPayload = {
+      phone: targetAdminNumber,
+      type: "document",
+      url: fetchableUrl,
+      filename: fileName,
+      message: caption
+    };
+  }
 
-    const mediaId = mediaJson.id;
+  const sendRes = await fetch(echoApiUrl, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${echoApiKey}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(echoPayload)
+  });
 
-    // 4. Step B: Send WhatsApp Document Message to Admin (ZERO download links)
-    const messagesUrl = `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/messages`;
-    let messagePayload = null;
-    const templateName = process.env.WHATSAPP_DOCUMENT_TEMPLATE_NAME;
+  const rawText = await sendRes.text();
+  let sendJson = {};
+  try {
+    sendJson = JSON.parse(rawText);
+  } catch (e) {
+    sendJson = { raw: rawText };
+  }
 
-    // Option 1: Template message with document header (if approved template is configured for 24h window)
-    if (templateName) {
-      messagePayload = {
+  const echoFailed = !sendRes.ok || sendJson.error || sendJson.success === false;
+  if (echoFailed) {
+    const errMsg = sendJson.error || sendJson.message || (`Echo API returned HTTP ${sendRes.status}`);
+    await logWhatsAppActivity({
+      supabaseUrl,
+      supabaseKey,
+      application_id,
+      direction: "outbound",
+      recipient: targetAdminNumber,
+      delivery_status: "failed",
+      error_message: `Echo delivery failed: ${errMsg}`,
+      payload: { provider: "echo", filename: fileName, phone: targetAdminNumber }
+    });
+    return res.status(502).json({
+      success: false,
+      provider: "echo",
+      error: `WhatsApp Gateway delivery failed: ${errMsg}`,
+      application_id,
+      delivery_status: "failed"
+    });
+  }
+
+  const messageId = String(sendJson.queue_id || sendJson.message_id || sendJson.id || ("echo-" + Date.now()));
+
+  try {
+    await updatePresentationWhatsAppStatus({
+      supabaseUrl,
+      supabaseKey,
+      application_id,
+      whatsapp_status: "delivered",
+      whatsapp_message_id: messageId
+    });
+  } catch (dbErr) {
+    console.warn("DB WhatsApp status update warning:", dbErr);
+  }
+
+  await logWhatsAppActivity({
+    supabaseUrl,
+    supabaseKey,
+    application_id,
+    direction: "outbound",
+    recipient: targetAdminNumber,
+    message_type: "document",
+    message_id: messageId,
+    delivery_status: "delivered",
+    payload: { provider: "echo", queue_id: sendJson.queue_id || null, filename: fileName }
+  });
+
+  return res.status(200).json({
+    success: true,
+    provider: "echo",
+    message_id: messageId,
+    queue_id: sendJson.queue_id || messageId,
+    delivery_status: "delivered",
+    application_id,
+    recipient: targetAdminNumber,
+    filename: fileName
+  });
+}
+
+async function deliverViaMeta({
+  res,
+  token,
+  phoneId,
+  supabaseUrl,
+  supabaseKey,
+  application_id,
+  full_name,
+  phone,
+  email,
+  institution,
+  department,
+  presentation_title,
+  targetAdminNumber,
+  fileBuffer,
+  fileName,
+  fileType,
+  caption
+}) {
+  const mediaUploadUrl = `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/media`;
+  const blob = new Blob([fileBuffer], { type: fileType });
+  const formData = new FormData();
+  formData.append("file", blob, fileName);
+  formData.append("messaging_product", "whatsapp");
+  formData.append("type", fileType);
+
+  const mediaRes = await fetch(mediaUploadUrl, {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${token}` },
+    body: formData
+  });
+
+  const mediaJson = await mediaRes.json();
+  if (!mediaRes.ok || !mediaJson.id) {
+    const mediaUploadError = (mediaJson.error && mediaJson.error.message) || ("Media upload failed with status " + mediaRes.status);
+    await logWhatsAppActivity({
+      supabaseUrl,
+      supabaseKey,
+      application_id,
+      direction: "outbound",
+      recipient: targetAdminNumber,
+      delivery_status: "failed",
+      error_message: "Meta media upload failed: " + mediaUploadError
+    });
+    return res.status(502).json({
+      success: false,
+      provider: "meta",
+      error: "Failed to upload document attachment to Meta WhatsApp Cloud API: " + mediaUploadError,
+      application_id,
+      delivery_status: "failed"
+    });
+  }
+
+  const mediaId = mediaJson.id;
+  const messagesUrl = `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/messages`;
+  const templateName = process.env.WHATSAPP_DOCUMENT_TEMPLATE_NAME;
+
+  const messagePayload = templateName
+    ? {
         messaging_product: "whatsapp",
         recipient_type: "individual",
         to: targetAdminNumber,
@@ -189,15 +403,7 @@ Status: PENDING REVIEW`;
           components: [
             {
               type: "header",
-              parameters: [
-                {
-                  type: "document",
-                  document: {
-                    id: mediaId,
-                    filename: fileName
-                  }
-                }
-              ]
+              parameters: [{ type: "document", document: { id: mediaId, filename: fileName } }]
             },
             {
               type: "body",
@@ -213,10 +419,8 @@ Status: PENDING REVIEW`;
             }
           ]
         }
-      };
-    } else {
-      // Option 2: Native Document message with media ID
-      messagePayload = {
+      }
+    : {
         messaging_product: "whatsapp",
         recipient_type: "individual",
         to: targetAdminNumber,
@@ -227,86 +431,75 @@ Status: PENDING REVIEW`;
           caption: caption
         }
       };
-    }
 
-    const sendRes = await fetch(messagesUrl, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(messagePayload)
-    });
+  const sendRes = await fetch(messagesUrl, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(messagePayload)
+  });
 
-    const sendJson = await sendRes.json();
-
-    if (!sendRes.ok) {
-      const errMsg = (sendJson.error && sendJson.error.message) || ("Meta API returned HTTP " + sendRes.status);
-      console.error("Meta WhatsApp send failed:", errMsg);
-
-      // Log failure in whatsapp_logs
-      await logWhatsAppActivity({
-        supabaseUrl,
-        supabaseKey,
-        application_id,
-        direction: "outbound",
-        recipient: targetAdminNumber,
-        delivery_status: "failed",
-        error_message: errMsg,
-        payload: messagePayload
-      });
-
-      return res.status(502).json({
-        success: false,
-        error: "Meta WhatsApp delivery failed: " + errMsg,
-        application_id,
-        delivery_status: "failed"
-      });
-    }
-
-    const messageId = (sendJson.messages && sendJson.messages[0] && sendJson.messages[0].id) || ("wa-" + Date.now());
-
-    // 5. Update presentations and carnival_registrations in Supabase
-    try {
-      await updatePresentationWhatsAppStatus({
-        supabaseUrl,
-        supabaseKey,
-        application_id,
-        whatsapp_status: "delivered",
-        whatsapp_message_id: messageId
-      });
-    } catch (dbErr) {
-      console.warn("DB WhatsApp status update warning:", dbErr);
-    }
-
-    // 6. Log success in whatsapp_logs
+  const sendJson = await sendRes.json();
+  if (!sendRes.ok) {
+    const errMsg = (sendJson.error && sendJson.error.message) || ("Meta API returned HTTP " + sendRes.status);
     await logWhatsAppActivity({
       supabaseUrl,
       supabaseKey,
       application_id,
       direction: "outbound",
       recipient: targetAdminNumber,
-      message_type: "document",
-      media_id: mediaId,
-      message_id: messageId,
-      delivery_status: "delivered",
+      delivery_status: "failed",
+      error_message: errMsg,
       payload: messagePayload
     });
-
-    return res.status(200).json({
-      success: true,
-      message_id: messageId,
-      media_id: mediaId,
-      delivery_status: "delivered",
+    return res.status(502).json({
+      success: false,
+      provider: "meta",
+      error: "Meta WhatsApp delivery failed: " + errMsg,
       application_id,
-      recipient: targetAdminNumber,
-      filename: fileName
+      delivery_status: "failed"
     });
-
-  } catch (err) {
-    console.error("send-presentation-whatsapp exception:", err);
-    return res.status(500).json({ error: err.message || "Internal server error" });
   }
+
+  const messageId = (sendJson.messages && sendJson.messages[0] && sendJson.messages[0].id) || ("wa-" + Date.now());
+
+  try {
+    await updatePresentationWhatsAppStatus({
+      supabaseUrl,
+      supabaseKey,
+      application_id,
+      whatsapp_status: "delivered",
+      whatsapp_message_id: messageId
+    });
+  } catch (dbErr) {
+    console.warn("DB WhatsApp status update warning:", dbErr);
+  }
+
+  await logWhatsAppActivity({
+    supabaseUrl,
+    supabaseKey,
+    application_id,
+    direction: "outbound",
+    recipient: targetAdminNumber,
+    message_type: "document",
+    media_id: mediaId,
+    message_id: messageId,
+    delivery_status: "delivered",
+    payload: messagePayload
+  });
+
+  return res.status(200).json({
+    success: true,
+    provider: "meta",
+    message_id: messageId,
+    media_id: mediaId,
+    delivery_status: "delivered",
+    application_id,
+    recipient: targetAdminNumber,
+    filename: fileName
+  });
 }
 
 async function logWhatsAppActivity({ supabaseUrl, supabaseKey, application_id, direction, recipient, sender, message_type, media_id, message_id, delivery_status, error_message, payload }) {
@@ -338,7 +531,6 @@ async function logWhatsAppActivity({ supabaseUrl, supabaseKey, application_id, d
 }
 
 async function updatePresentationWhatsAppStatus({ supabaseUrl, supabaseKey, application_id, whatsapp_status, whatsapp_message_id }) {
-  // Update presentations
   fetch(`${supabaseUrl}/rest/v1/presentations?application_id=eq.${encodeURIComponent(application_id)}`, {
     method: "PATCH",
     headers: {
@@ -354,7 +546,6 @@ async function updatePresentationWhatsAppStatus({ supabaseUrl, supabaseKey, appl
     })
   }).catch(() => {});
 
-  // Update carnival_registrations for backward compatibility with admin panel
   fetch(`${supabaseUrl}/rest/v1/carnival_registrations?application_id=eq.${encodeURIComponent(application_id)}`, {
     method: "PATCH",
     headers: {
